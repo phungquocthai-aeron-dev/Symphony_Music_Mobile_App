@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../models/song.dart';
+import 'dart:math';
+
+//Add enum
+enum PlayMode { nomarl, repeatOne, repeatAll, shuffle }
 
 class MusicPlayerProvider extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -48,11 +52,31 @@ class MusicPlayerProvider extends ChangeNotifier {
       notifyListeners();
     });
 
+    // _audioPlayer.onPlayerComplete.listen((_) {
+    //   if (_isRepeat) {
+    //     _playCurrentSong();
+    //   } else {
+    //     nextSong();
+    //   }
+    // });
+
+    //Fix logic play music
     _audioPlayer.onPlayerComplete.listen((_) {
-      if (_isRepeat) {
-        _playCurrentSong();
-      } else {
-        nextSong();
+      switch (_playMode) {
+        case PlayMode.repeatOne:
+          _playCurrentSong();
+          break;
+        case PlayMode.repeatAll:
+          nextSong();
+          break;
+        case PlayMode.shuffle:
+          nextSong(isShuffle: true);
+          break;
+        case PlayMode.nomarl:
+          if (_currentIndex < playlist.length - 1) {
+            nextSong();
+          }
+          break;
       }
     });
   }
@@ -264,16 +288,23 @@ class MusicPlayerProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> nextSong() async {
+  Future<void> nextSong({bool isShuffle = false}) async {
     if (_playlist.isEmpty) return;
 
-    if (_isShuffle) {
-      _currentIndex = (_currentIndex + 1) % _playlist.length;
+    //Fix logic shuffle
+    if (isShuffle || _playMode == PlayMode.shuffle) {
+      final random = Random();
+      int newIndex;
+      do {
+        newIndex = random.nextInt(_playlist.length);
+      } while (newIndex == _currentIndex && _playlist.length > 1);
+      _currentIndex = newIndex;
     } else {
       _currentIndex = (_currentIndex + 1) % _playlist.length;
     }
 
     _currentSong = _playlist[_currentIndex];
+    notifyListeners();
     await _playCurrentSong();
   }
 
@@ -285,6 +316,8 @@ class MusicPlayerProvider extends ChangeNotifier {
         : _currentIndex - 1;
 
     _currentSong = _playlist[_currentIndex];
+    //add
+    notifyListeners();
     await _playCurrentSong();
   }
 
@@ -307,6 +340,40 @@ class MusicPlayerProvider extends ChangeNotifier {
     String twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60));
     String twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60));
     return "$twoDigitMinutes:$twoDigitSeconds";
+  }
+
+  //Add icon PlayMode
+  IconData get PlayModeIcon {
+    switch (_playMode) {
+      case PlayMode.repeatOne:
+        return Icons.repeat_one;
+      case PlayMode.repeatAll:
+        return Icons.repeat;
+      case PlayMode.shuffle:
+        return Icons.shuffle;
+      case PlayMode.nomarl:
+        default: 
+          return Icons.play_arrow;
+    }
+  }
+  //Add color PlayMode
+  Color get playModeColor {
+    if (_playMode == PlayMode.nomarl) {
+      return Colors.greenAccent;
+    } 
+    else {
+      return Colors.greenAccent;
+    }
+  }
+  
+
+  //Add PlayMode
+  PlayMode _playMode = PlayMode.nomarl;
+  PlayMode get playMode => _playMode;
+
+  void SetPlayMode(PlayMode mode) {
+    _playMode = mode;
+    notifyListeners();
   }
 
   @override
