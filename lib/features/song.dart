@@ -17,165 +17,225 @@ class SongScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            title: Text(current.songName),
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 20,
-                      horizontal: 16,
+
+          extendBodyBehindAppBar: true,
+
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4E52CA), Colors.black],
+              ),
+            ),
+
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  floating: true,
+                  snap: false,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  toolbarHeight: 50,
+                  automaticallyImplyLeading: false,
+                  leading: IconButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down,
+                      color: Colors.white,
+                      size: 30,
                     ),
-                    children: [
-                      Center(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: _buildCover(current),
-                        ),
+                  ),
+
+                  centerTitle: true,
+                  title: Text(
+                    current.songName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+
+                SliverToBoxAdapter(
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20,
+                        horizontal: 16,
                       ),
 
-                      const SizedBox(height: 20),
-
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Column(
                         children: [
-                          Text(
-                            current.songName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: _buildCover(current),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            current.author,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
 
-                      const SizedBox(height: 20),
+                          const SizedBox(height: 20),
 
-                      Column(
-                        children: [
-                          Slider(
-                            value: musicProvider.progress,
-                            onChanged: (value) {
-                              final newPosition = Duration(
-                                milliseconds:
-                                    (value *
-                                            musicProvider
-                                                .totalDuration
-                                                .inMilliseconds)
-                                        .toInt(),
-                              );
-                              musicProvider.seekTo(newPosition);
-                            },
-                            min: 0,
-                            max: 1,
-                            activeColor: const Color.fromARGB(255, 24, 80, 125),
-                            inactiveColor: Colors.grey.shade700,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  musicProvider.formatDuration(
-                                    musicProvider.currentPosition,
-                                  ),
-                                  style: const TextStyle(color: Colors.white70),
+                          Column(
+                            children: [
+                              Text(
+                                current.songName,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                 ),
-                                Text(
-                                  musicProvider.formatDuration(
-                                    musicProvider.totalDuration,
-                                  ),
-                                  style: const TextStyle(color: Colors.white70),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                current.author,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: Colors.grey,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
+
+                          const SizedBox(height: 20),
+
+                          Column(
+                            children: [
+                              SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 2.5,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 6,
+                                  ),
+                                  overlayShape: const RoundSliderOverlayShape(
+                                    overlayRadius: 12,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: musicProvider.progress,
+                                  onChanged: (value) {
+                                    final newPosition = Duration(
+                                      milliseconds:
+                                          (value *
+                                                  musicProvider
+                                                      .totalDuration
+                                                      .inMilliseconds)
+                                              .toInt(),
+                                    );
+                                    musicProvider.seekTo(newPosition);
+                                  },
+                                  min: 0,
+                                  max: 1,
+                                  activeColor: Colors.white,
+                                  inactiveColor: Colors.grey.shade700,
+                                ),
+                              ),
+
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      musicProvider.formatDuration(
+                                        musicProvider.currentPosition,
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    Text(
+                                      musicProvider.formatDuration(
+                                        musicProvider.totalDuration,
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  musicProvider.PlayModeIcon,
+                                  color: musicProvider.playModeColor,
+                                ),
+                                onPressed: () {
+                                  _showPlayMode(context, musicProvider);
+                                },
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.skip_previous,
+                                  color: Colors.white,
+                                  size: 40,
+                                ),
+                                onPressed: musicProvider.previousSong,
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              IconButton(
+                                icon: Icon(
+                                  musicProvider.isPlaying
+                                      ? Icons.pause_circle
+                                      : Icons.play_circle,
+                                  color: Colors.white,
+                                  size: 70,
+                                ),
+                                onPressed: musicProvider.togglePlayPause,
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.skip_next,
+                                  color: Colors.white,
+                                  size: 40,
+                                ),
+                                onPressed: musicProvider.nextSong,
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              IconButton(
+                                icon: Icon(
+                                  Icons.lock_clock,
+                                  color: musicProvider.isRepeat
+                                      ? Colors.greenAccent
+                                      : Colors.white,
+                                ),
+                                onPressed: musicProvider.toggleRepeat,
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 300),
+
                         ],
                       ),
-
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // IconButton(
-                          //   icon: Icon(
-                          //     Icons.shuffle,
-                          //     color: musicProvider.isShuffle
-                          //         ? Colors.greenAccent
-                          //         : Colors.white,
-                          //   ),
-                          //   onPressed: musicProvider.toggleShuffle,
-                          // ),
-                          IconButton(
-                            icon: Icon(
-                              musicProvider.PlayModeIcon,
-                              color: musicProvider.playModeColor,
-                            ),
-                            onPressed: () {
-                              _showPlayMode(context, musicProvider);
-                            },
-                          ),
-
-                          const SizedBox(width: 10),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.skip_previous,
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                            onPressed: musicProvider.previousSong,
-                          ),
-                          const SizedBox(width: 10),
-                          IconButton(
-                            icon: Icon(
-                              musicProvider.isPlaying
-                                  ? Icons.pause_circle
-                                  : Icons.play_circle,
-                              color: Colors.white,
-                              size: 70,
-                            ),
-                            onPressed: musicProvider.togglePlayPause,
-                          ),
-                          const SizedBox(width: 10),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.skip_next,
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                            onPressed: musicProvider.nextSong,
-                          ),
-                          const SizedBox(width: 10),
-                          IconButton(
-                            icon: Icon(
-                              Icons.lock_clock,
-                              color: musicProvider.isRepeat
-                                  ? Colors.greenAccent
-                                  : Colors.white,
-                            ),
-                            onPressed: musicProvider.toggleRepeat,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 300),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -193,10 +253,12 @@ class SongScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
+
       builder: (_) {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+
             ListTile(
               leading: const Icon(Icons.play_arrow, color: Colors.white),
               title: const Text(
@@ -211,6 +273,7 @@ class SongScreen extends StatelessWidget {
                 Navigator.pop(context);
               },
             ),
+
             ListTile(
               leading: const Icon(Icons.repeat_one, color: Colors.white),
               title: const Text(
@@ -225,6 +288,7 @@ class SongScreen extends StatelessWidget {
                 Navigator.pop(context);
               },
             ),
+
             ListTile(
               leading: const Icon(Icons.repeat, color: Colors.white),
               title: const Text(
@@ -239,6 +303,7 @@ class SongScreen extends StatelessWidget {
                 Navigator.pop(context);
               },
             ),
+            
             ListTile(
               leading: const Icon(Icons.shuffle, color: Colors.white),
               title: const Text(
@@ -260,6 +325,6 @@ class SongScreen extends StatelessWidget {
   }
 
   Widget _buildCover(Song s) {
-    return Image.asset(s.songImg, width: 300, height: 300, fit: BoxFit.cover);
+    return Image.asset(s.songImg, width: 350, height: 350, fit: BoxFit.cover);
   }
 }
