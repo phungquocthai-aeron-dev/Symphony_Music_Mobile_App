@@ -352,20 +352,19 @@ class MusicPlayerProvider extends ChangeNotifier {
       case PlayMode.shuffle:
         return Icons.shuffle;
       case PlayMode.nomarl:
-        default: 
-          return Icons.play_arrow;
+      default:
+        return Icons.play_arrow;
     }
   }
+
   //Add color PlayMode
   Color get playModeColor {
     if (_playMode == PlayMode.nomarl) {
       return Colors.greenAccent;
-    } 
-    else {
+    } else {
       return Colors.greenAccent;
     }
   }
-  
 
   //Add PlayMode
   PlayMode _playMode = PlayMode.nomarl;
