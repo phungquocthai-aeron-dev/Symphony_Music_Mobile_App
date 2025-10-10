@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../features/example.dart';
-import '../features/search_screen.dart';
+import '../features/search_home_screen.dart';
 import '../features/library.dart';
 import '../features/favorite.dart';
 
@@ -15,7 +15,7 @@ class BodyContent extends StatelessWidget {
       case 0:
         return ExampleScreen();
       case 1:
-        return SearchScreen();
+        return SearchHomeScreen();
       case 2:
         return LibraryScreen();
       case 3:

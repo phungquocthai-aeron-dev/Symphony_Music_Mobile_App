@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:symphony_music_app/features/favorite.dart';
+import 'package:symphony_music_app/features/search_home_screen.dart';
 import 'package:symphony_music_app/features/search_screen.dart';
 import 'package:symphony_music_app/features/song.dart';
 import 'package:symphony_music_app/models/song.dart';
@@ -34,7 +35,11 @@ class _MainLayoutState extends State<MainLayout> {
                     return MaterialPageRoute(builder: (_) => LibraryScreen());
                   case '/playlist':
                     return MaterialPageRoute(builder: (_) => FavoriteScreen());
-                  case '/search':
+                  case '/search_home':
+                    return MaterialPageRoute(
+                      builder: (_) => SearchHomeScreen(),
+                    );
+                  case '/search_screen':
                     return MaterialPageRoute(builder: (_) => SearchScreen());
                   case '/song':
                     final songArg = settings.arguments;
@@ -77,7 +82,7 @@ class _MainLayoutState extends State<MainLayout> {
                     _navigatorKey.currentState?.pushNamed('/home');
                     break;
                   case 1:
-                    _navigatorKey.currentState?.pushNamed('/search');
+                    _navigatorKey.currentState?.pushNamed('/search_home');
                     break;
                   case 2:
                     _navigatorKey.currentState?.pushNamed('/library');
