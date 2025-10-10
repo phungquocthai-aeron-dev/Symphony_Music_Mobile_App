@@ -27,6 +27,20 @@ class MusicPlayerProvider extends ChangeNotifier {
       ? _currentPosition.inMilliseconds / _totalDuration.inMilliseconds
       : 0.0;
 
+  // Lấy bài hát thịnh hành (theo lượt nghe)
+  List<Song> getTopSongs([int? limit]) {
+    final sortedList = List<Song>.from(_playlist)
+      ..sort((a, b) => b.totalListens.compareTo(a.totalListens));
+
+    // Nếu có limit, cắt danh sách theo số lượng yêu cầu
+    if (limit != null && limit > 0 && limit < sortedList.length) {
+      return sortedList.take(limit).toList();
+    }
+
+    // Nếu không có limit, trả về toàn bộ danh sách
+    return sortedList;
+  }
+
   MusicPlayerProvider() {
     _initAudioPlayer();
     _loadDemoPlaylist();
