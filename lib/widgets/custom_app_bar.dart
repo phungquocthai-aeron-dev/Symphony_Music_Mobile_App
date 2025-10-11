@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/features/profile/profile_screen.dart';
 
 class CustomAppBar extends StatelessWidget {
   @override
@@ -15,22 +16,33 @@ class CustomAppBar extends StatelessWidget {
       ),
       child: SafeArea(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              // Avatar người dùng
-              CircleAvatar(
-                radius: 17,
-                backgroundImage: AssetImage(
-                  'assets/user_avatars/user_avatar.jpg',
+              // Avatar người dùng có thể nhấn
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileScreen(),
+                    ),
+                  );
+                },
+                child: CircleAvatar(
+                  radius: 17,
+                  backgroundImage: const AssetImage(
+                    'assets/user_avatars/user_avatar.jpg',
+                  ),
+                  backgroundColor: Colors.grey[300],
                 ),
-                backgroundColor: Colors.grey[300],
               ),
-              SizedBox(width: 12),
+
+              const SizedBox(width: 12),
 
               // Tên app
-              Text(
+              const Text(
                 'Symphony',
                 style: TextStyle(
                   color: Colors.white,

@@ -48,4 +48,17 @@ class User {
     'role': role,
     'is_active': isActive,
   };
+
+  factory User.empty() => User(
+    userId: 0,
+    fullname: 'Chưa có tên người dùng',
+    phone: '',
+    email: '',
+    password: '',
+    dob: DateTime(2000, 1, 1),
+    gender: 'Không xác định',
+    createdAt: DateTime.now(),
+    role: 'Người dùng',
+    isActive: false,
+  );
 }

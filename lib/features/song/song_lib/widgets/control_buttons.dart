@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/play_mode_modal.dart'; // New import
+import 'package:symphony_music_app/features/song/song_lib/widgets/play_mode_modal.dart';
 
 class ControlButtons extends StatelessWidget {
   const ControlButtons({Key? key}) : super(key: key);
