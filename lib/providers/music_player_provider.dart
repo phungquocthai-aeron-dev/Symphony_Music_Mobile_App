@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../models/song.dart';
+import '../data/song_manager.dart';
 
 class MusicPlayerProvider extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -64,147 +65,7 @@ class MusicPlayerProvider extends ChangeNotifier {
   }
 
   void _loadDemoPlaylist() {
-    _playlist = [
-      Song(
-        songId: 1,
-        songName: "Người Âm Phủ",
-        songImg: "assets/song_images/nguoiamphu.jpg",
-        author: "OSAD, VRT",
-        totalListens: 1000,
-        lrc: "assets/lrc/nguoiamphu.lrc",
-        path: "assets/music/nguoiamphu.mp3",
-        lyric: "assets/lyrics/nguoiamphu.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 30)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 2,
-        songName: "Thằng Điên",
-        songImg: "assets/song_images/thangdien.jpg",
-        author: "JustaTee",
-        totalListens: 2500,
-        lrc: "assets/lrc/thangdien.lrc",
-        path: "assets/music/thangdien.mp3",
-        lyric: "assets/lyrics/thangdien.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 15)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 3,
-        songName: "Thịnh Vượng Việt Nam Sáng Ngời",
-        songImg: "assets/song_images/thinhvuongvietnamsangngoi.jpg",
-        author: "Bùi Trường Linh",
-        totalListens: 800,
-        lrc: "assets/lrc/thinhvuongvietnamsangngoi.lrc",
-        path: "assets/music/thinhvuongvietnamsangngoi.mp3",
-        lyric: "assets/lyrics/thinhvuongvietnamsangngoi.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 7)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 4,
-        songName: "Hoa Cỏ Lau",
-        songImg: "assets/song_images/hoacolau.jpg",
-        author: "Phong Max",
-        totalListens: 800,
-        lrc: "assets/lrc/hoacolau.lrc",
-        path: "assets/music/hoacolau.mp3",
-        lyric: "assets/lyrics/hoacolau.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 7)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 5,
-        songName: "Thanh Xuân",
-        songImg: "assets/song_images/thanhxuan.jpg",
-        author: "DALAB",
-        totalListens: 800,
-        lrc: "assets/lrc/thanhxuan.lrc",
-        path: "assets/music/thanhxuan.mp3",
-        lyric: "assets/lyrics/thanhxuan.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 7)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 6,
-        songName: "Pháo Hồng",
-        songImg: "assets/song_images/phaohong.jpg",
-        author: "Đạt Long Vinh",
-        totalListens: 1200,
-        lrc: "assets/lrc/phaohong.lrc",
-        path: "assets/music/phaohong.mp3",
-        lyric: "assets/lyrics/phaohong.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 5)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 7,
-        songName: "Lối Nhỏ",
-        songImg: "assets/song_images/loinho.jpg",
-        author: "Đen Vâu",
-        totalListens: 900,
-        lrc: "assets/lrc/loinho.lrc",
-        path: "assets/music/loinho.mp3",
-        lyric: "assets/lyrics/loinho.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 4)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 8,
-        songName: "Tinh Vệ",
-        songImg: "assets/song_images/tinhve.jpg",
-        author: "MIKC",
-        totalListens: 1500,
-        lrc: "assets/lrc/tinhve.lrc",
-        path: "assets/music/tinhve.mp3",
-        lyric: "assets/lyrics/tinhve.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 3)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 9,
-        songName: "Nevada",
-        songImg: "assets/song_images/nevada.jpg",
-        author: "Vicetone",
-        totalListens: 2000,
-        lrc: "assets/lrc/nevada.lrc",
-        path: "assets/music/nevada.mp3",
-        lyric: "assets/lyrics/nevada.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 2)),
-        isActive: true,
-        singerIds: [],
-      ),
-
-      Song(
-        songId: 10,
-        songName: "Đã Lỡ Yêu Em Nhiều",
-        songImg: "assets/song_images/daloyeuemnhieu.jpg",
-        author: "JustaTee",
-        totalListens: 2500,
-        lrc: "assets/lrc/daloyeuemnhieu.lrc",
-        path: "assets/music/daloyeuemnhieu.mp3",
-        lyric: "assets/lyrics/daloyeuemnhieu.lrc",
-        createdAt: DateTime.now().subtract(Duration(days: 1)),
-        isActive: true,
-        singerIds: [],
-      ),
-    ];
+    _playlist = SongManager().songs;
   }
 
   // Cập nhật toàn bộ playlist mới

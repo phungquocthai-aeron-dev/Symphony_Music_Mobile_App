@@ -42,6 +42,31 @@ class SingerManager {
       stageName: 'Bùi Trường Linh',
       singerAvatar: 'assets/singer_avatars/buitruonglinh.jpg',
     ),
+    Singer(
+      singerId: 9,
+      stageName: 'Phương Ly',
+      singerAvatar: 'assets/singer_avatars/phuongly.jpg',
+    ),
+    Singer(
+      singerId: 10,
+      stageName: 'Miu Lê',
+      singerAvatar: 'assets/singer_avatars/miule.jpg',
+    ),
+    Singer(
+      singerId: 11,
+      stageName: 'Tăng Duy Tân',
+      singerAvatar: 'assets/singer_avatars/tangduytan.jpg',
+    ),
+    Singer(
+      singerId: 12,
+      stageName: 'Phát Huy T4',
+      singerAvatar: 'assets/singer_avatars/phathuyt4.jpg',
+    ),
+    Singer(
+      singerId: 13,
+      stageName: 'B Ray',
+      singerAvatar: 'assets/singer_avatars/bray.jpg',
+    ),
   ];
 
   List<Singer> get singers => [..._singers];

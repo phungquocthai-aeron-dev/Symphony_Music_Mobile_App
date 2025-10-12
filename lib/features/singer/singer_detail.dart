@@ -38,20 +38,21 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
         body: Center(
           child: Text(
             "Không tìm thấy ca sĩ",
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppColors.textDarkThemeColor),
           ),
         ),
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.blackColor,
       );
     }
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.blackColor,
       body: CustomScrollView(
         slivers: [
           // Header có ảnh ca sĩ
           SliverAppBar(
             expandedHeight: 320,
+            backgroundColor: AppColors.darkGreyColor,
             pinned: true,
             toolbarHeight: 40,
             leadingWidth: 30,
@@ -72,7 +73,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                       gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
-                        colors: [Colors.black87, Colors.transparent],
+                        colors: [AppColors.blackColor, Colors.transparent],
                       ),
                     ),
                   ),
@@ -97,7 +98,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                           Text(
                             "100.000 người nghe hàng tháng",
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textDarkThemeColor,
                               fontSize: 13,
                             ),
                           ),
@@ -166,7 +167,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   const Text(
                     "Phổ biến",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textDarkThemeColor,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -175,7 +176,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   if (songs.isEmpty)
                     const Text(
                       "Chưa có bài hát nào.",
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppColors.textSecondary),
                     )
                   else
                     ...songs.map(
@@ -193,22 +194,22 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                         title: Text(
                           song.songName,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.textDarkThemeColor,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         subtitle: Text(
                           "${song.totalListens} lượt nghe",
                           style: const TextStyle(
-                            color: Colors.grey,
+                            color: AppColors.textSecondary,
                             fontSize: 12,
                           ),
                         ),
                         trailing: PopupMenuButton<String>(
-                          color: Colors.grey[900],
+                          color: AppColors.darkGreyColor,
                           icon: const Icon(
                             Icons.more_vert,
-                            color: Colors.white,
+                            color: AppColors.textDarkThemeColor,
                           ),
                           onSelected: (value) {
                             if (value == 'favorite') {
@@ -261,7 +262,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   const Text(
                     "Album",
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textDarkThemeColor,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -270,7 +271,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   if (albums.isEmpty)
                     const Text(
                       "Chưa có album nào.",
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppColors.textSecondary),
                     )
                   else
                     GridView.count(
@@ -289,12 +290,12 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Colors.grey.shade800,
+                                color: AppColors.textSecondary,
                                 width: 0.5,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.3),
+                                  color: AppColors.blackColor.withAlpha(150),
                                   blurRadius: 4,
                                   offset: const Offset(0, 2),
                                 ),
@@ -323,7 +324,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                                       Text(
                                         album.albumName,
                                         style: const TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.textDarkThemeColor,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
                                         ),
@@ -334,7 +335,7 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                                       Text(
                                         album.description,
                                         style: const TextStyle(
-                                          color: Colors.grey,
+                                          color: AppColors.textSecondary,
                                           fontSize: 12,
                                         ),
                                         maxLines: 2,
