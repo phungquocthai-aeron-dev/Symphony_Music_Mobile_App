@@ -9,6 +9,7 @@ class Song {
   String lyric;
   DateTime createdAt;
   bool isActive;
+  List<int> singerIds; // Danh sách ID ca sĩ sở hữu bài hát
 
   Song({
     required this.songId,
@@ -21,6 +22,7 @@ class Song {
     required this.lyric,
     required this.createdAt,
     required this.isActive,
+    required this.singerIds,
   });
 
   factory Song.fromJson(Map<String, dynamic> json) => Song(
@@ -34,6 +36,7 @@ class Song {
     lyric: json['lyric'],
     createdAt: DateTime.parse(json['created_at']),
     isActive: json['is_active'],
+    singerIds: List<int>.from(json['singer_ids'] ?? []),
   );
 
   Map<String, dynamic> toJson() => {
@@ -47,5 +50,6 @@ class Song {
     'lyric': lyric,
     'created_at': createdAt.toIso8601String(),
     'is_active': isActive,
+    'singer_ids': singerIds,
   };
 }

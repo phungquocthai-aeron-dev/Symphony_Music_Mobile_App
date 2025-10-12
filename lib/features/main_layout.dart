@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:symphony_music_app/features/favorite.dart';
+import 'package:symphony_music_app/features/lyric/lyric.dart';
 import 'package:symphony_music_app/features/search_screen.dart';
 import 'package:symphony_music_app/features/song.dart';
 import 'package:symphony_music_app/models/song.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/bottom_navigation_bar.dart';
 import '../widgets/music_control_bar.dart';
-import '../features/library.dart';
+// import '../features/library.dart';
 import 'example.dart';
 
 class MainLayout extends StatefulWidget {
@@ -31,7 +32,7 @@ class _MainLayoutState extends State<MainLayout> {
               onGenerateRoute: (settings) {
                 switch (settings.name) {
                   case '/library':
-                    return MaterialPageRoute(builder: (_) => LibraryScreen());
+                    return MaterialPageRoute(builder: (_) => LyricScreen());
                   case '/playlist':
                     return MaterialPageRoute(builder: (_) => FavoriteScreen());
                   case '/search':
@@ -61,7 +62,6 @@ class _MainLayoutState extends State<MainLayout> {
           Positioned(top: 0, left: 0, right: 0, child: CustomAppBar()),
 
           Positioned(left: 0, right: 0, bottom: 60, child: MusicControlBar()),
-
           Positioned(
             left: 0,
             right: 0,

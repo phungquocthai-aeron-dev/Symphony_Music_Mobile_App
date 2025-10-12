@@ -32,14 +32,20 @@ class MusicPlayerProvider extends ChangeNotifier {
     _loadDemoPlaylist();
   }
 
-  void _initAudioPlayer() {
-    _audioPlayer.onPlayerStateChanged.listen((PlayerState state) {
-      _isPlaying = state == PlayerState.playing;
-      notifyListeners();
-    });
+  DateTime _lastUpdate = DateTime.now();
 
+  void _initAudioPlayer() {
     _audioPlayer.onPositionChanged.listen((Duration position) {
       _currentPosition = position;
+      if (DateTime.now().difference(_lastUpdate) >
+          const Duration(milliseconds: 700)) {
+        _lastUpdate = DateTime.now();
+        notifyListeners();
+      }
+    });
+
+    _audioPlayer.onPlayerStateChanged.listen((PlayerState state) {
+      _isPlaying = state == PlayerState.playing;
       notifyListeners();
     });
 
@@ -70,6 +76,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/nguoiamphu.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 30)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -83,6 +90,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/thangdien.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 15)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -96,6 +104,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/thinhvuongvietnamsangngoi.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 7)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -109,6 +118,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/hoacolau.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 7)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -122,6 +132,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/thanhxuan.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 7)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -135,6 +146,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/phaohong.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 5)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -148,6 +160,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/loinho.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 4)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -161,6 +174,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/tinhve.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 3)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -174,6 +188,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/nevada.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 2)),
         isActive: true,
+        singerIds: [],
       ),
 
       Song(
@@ -187,6 +202,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         lyric: "assets/lyrics/daloyeuemnhieu.lrc",
         createdAt: DateTime.now().subtract(Duration(days: 1)),
         isActive: true,
+        singerIds: [],
       ),
     ];
   }

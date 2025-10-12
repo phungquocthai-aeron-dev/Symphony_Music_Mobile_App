@@ -26,8 +26,8 @@ class MyApp extends StatelessWidget {
           return MaterialApp(
             title: 'Symphony',
             theme: AppTheme.darkTheme,
-            darkTheme: AppTheme.lightTheme,
-            themeMode: mode,
+            // darkTheme: AppTheme.lightTheme,
+            // themeMode: mode,
             home: MainLayout(),
             debugShowCheckedModeBanner: false,
           );
