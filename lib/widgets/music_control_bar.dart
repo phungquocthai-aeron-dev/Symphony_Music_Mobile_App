@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/features/lyric/lyric.dart';
 import '../providers/music_player_provider.dart';
 
 class MusicControlBar extends StatelessWidget {
@@ -93,31 +94,43 @@ class MusicControlBar extends StatelessWidget {
                         //   style: TextStyle(fontSize: 10, color: Colors.grey[600]),
                         // ),
                         // SizedBox(width: 8),
-
-                        // Điều khiển phát nhạc
                         Row(
                           children: [
                             IconButton(
-                              icon: Icon(Icons.skip_previous, size: 20),
-                              onPressed: musicProvider.previousSong,
-                              padding: EdgeInsets.all(4),
+                              icon: const Icon(Icons.lyrics_outlined, size: 25),
+                              padding: const EdgeInsets.all(4),
                               color: AppColors.textDarkThemeColor,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => LyricScreen(),
+                                  ),
+                                );
+                              },
                             ),
+
+                            IconButton(
+                              icon: const Icon(
+                                Icons.add_circle_outline_sharp,
+                                size: 25,
+                              ),
+                              padding: const EdgeInsets.all(4),
+                              color: AppColors.textDarkThemeColor,
+                              onPressed: () {
+                                _showAddOptions(context, song);
+                              },
+                            ),
+
                             IconButton(
                               icon: Icon(
                                 musicProvider.isPlaying
                                     ? Icons.pause
                                     : Icons.play_arrow,
-                                size: 24,
+                                size: 25,
                               ),
                               onPressed: musicProvider.togglePlayPause,
-                              padding: EdgeInsets.all(4),
-                              color: AppColors.textDarkThemeColor,
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.skip_next, size: 20),
-                              onPressed: musicProvider.nextSong,
-                              padding: EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(4),
                               color: AppColors.textDarkThemeColor,
                             ),
                           ],
@@ -127,7 +140,7 @@ class MusicControlBar extends StatelessWidget {
                   ),
                 ),
 
-                // Thanh tiến trình có thể kéo
+                // Thanh tiến trình
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: AppColors.primaryColor,
@@ -157,6 +170,92 @@ class MusicControlBar extends StatelessWidget {
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  void _showAddOptions(BuildContext context, song) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.darkGreyColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.favorite_border,
+                  color: AppColors.primaryColor,
+                ),
+                title: const Text(
+                  'Thêm vào yêu thích',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  // TODO: Gọi hàm thêm vào danh sách yêu thích
+                  print('Đã thêm "${song.songName}" vào yêu thích');
+                },
+              ),
+              const Divider(color: Colors.grey),
+
+              ListTile(
+                leading: const Icon(
+                  Icons.playlist_add,
+                  color: AppColors.primaryColor,
+                ),
+                title: const Text(
+                  'Chọn playlist',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showPlaylistSelector(context, song);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showPlaylistSelector(BuildContext context, song) {
+    final playlists = [
+      'Chill',
+      'Lofi',
+      'Remix',
+      'Buổi tối',
+      'Tập Gym siêu cháy',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.darkGreyColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) {
+        return ListView.builder(
+          shrinkWrap: true,
+          itemCount: playlists.length,
+          itemBuilder: (context, index) {
+            final name = playlists[index];
+            return ListTile(
+              leading: const Icon(Icons.queue_music, color: Colors.white),
+              title: Text(name, style: const TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                print('Đã thêm "${song.songName}" vào playlist "$name"');
+              },
+            );
+          },
         );
       },
     );

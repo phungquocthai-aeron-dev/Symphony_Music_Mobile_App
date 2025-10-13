@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/features/singer/singer_detail.dart';
 import '../providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import '../data/singer_manager.dart';
 
-class ExampleScreen extends StatelessWidget {
+class ExampleScreen extends StatefulWidget {
+  @override
+  State<ExampleScreen> createState() => _ExampleScreenState();
+}
+
+class _ExampleScreenState extends State<ExampleScreen> {
   @override
   Widget build(BuildContext context) {
     return Consumer<MusicPlayerProvider>(
@@ -14,7 +21,7 @@ class ExampleScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Your Music',
+                'Danh sách bài hát',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 16),
@@ -85,7 +92,12 @@ class ExampleScreen extends StatelessWidget {
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(song.author),
+                          Wrap(
+                            children: _buildSingerLinks(
+                              context,
+                              song.singerIds,
+                            ),
+                          ),
                           Text(
                             '${song.totalListens} lượt nghe',
                             style: TextStyle(
@@ -95,6 +107,7 @@ class ExampleScreen extends StatelessWidget {
                           ),
                         ],
                       ),
+
                       trailing: Icon(
                         isCurrentSong && musicProvider.isPlaying
                             ? Icons.pause
@@ -117,4 +130,51 @@ class ExampleScreen extends StatelessWidget {
       },
     );
   }
+}
+
+List<Widget> _buildSingerLinks(BuildContext context, List<int> singerIds) {
+  final singerManager = SingerManager();
+  final List<Widget> widgets = [];
+
+  for (int i = 0; i < singerIds.length; i++) {
+    final singer = singerManager.findById(singerIds[i]);
+
+    if (singer != null) {
+      widgets.add(
+        GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    SingerDetailScreen(singerId: singer.singerId),
+              ),
+            );
+          },
+          child: Text(
+            singer.stageName,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+
+      // Thêm dấu phẩy nếu chưa phải ca sĩ cuối cùng
+      if (i < singerIds.length - 1) {
+        widgets.add(
+          const Text(
+            ', ',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  return widgets;
 }

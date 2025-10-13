@@ -11,27 +11,15 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // ThemeMode chung cho toàn app
-  static final ValueNotifier<ThemeMode> themeMode = ValueNotifier(
-    ThemeMode.light,
-  );
-
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => MusicPlayerProvider())],
-      child: ValueListenableBuilder<ThemeMode>(
-        valueListenable: themeMode,
-        builder: (context, mode, _) {
-          return MaterialApp(
-            title: 'Symphony',
-            theme: AppTheme.darkTheme,
-            darkTheme: AppTheme.lightTheme,
-            themeMode: mode,
-            home: MainLayout(),
-            debugShowCheckedModeBanner: false,
-          );
-        },
+      child: MaterialApp(
+        title: 'Symphony',
+        theme: AppTheme.darkTheme,
+        home: MainLayout(),
+        debugShowCheckedModeBanner: false,
       ),
     );
   }

@@ -6,7 +6,7 @@ class AppTheme {
   static final ThemeData lightTheme = ThemeData(
     brightness: Brightness.light,
     scaffoldBackgroundColor: AppColors.whiteColor,
-    fontFamily: AppFonts.inter,
+    fontFamily: AppFonts.montserrat,
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: AppColors.textLightThemeColor),
       bodyMedium: TextStyle(color: AppColors.textLightThemeColor),
@@ -22,7 +22,7 @@ class AppTheme {
   static final ThemeData darkTheme = ThemeData(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.blackColor,
-    fontFamily: AppFonts.inter,
+    fontFamily: AppFonts.montserrat,
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: AppColors.textDarkThemeColor),
       bodyMedium: TextStyle(color: AppColors.textDarkThemeColor),

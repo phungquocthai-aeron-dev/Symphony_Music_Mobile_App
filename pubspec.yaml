@@ -30,7 +30,9 @@ flutter:
     - assets/music/
     - assets/singer_avatars/
     - assets/user_avatars/
+    - assets/home_images/
     - assets/album_images/
     - assets/song_images/
     - assets/lrc/
     - assets/lyrics/
+    - assets/other_images/
