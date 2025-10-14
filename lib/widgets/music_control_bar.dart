@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
-import 'package:symphony_music_app/features/lyric/lyric.dart';
+import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import '../providers/music_player_provider.dart';
 
 class MusicControlBar extends StatelessWidget {

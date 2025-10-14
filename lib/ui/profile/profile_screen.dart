@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:symphony_music_app/features/profile/profile_setting.dart';
+import 'package:symphony_music_app/ui/profile/profile_setting.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

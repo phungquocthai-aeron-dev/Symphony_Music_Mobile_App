@@ -9,7 +9,9 @@ class Song {
   String lyric;
   DateTime createdAt;
   bool isActive;
-  List<int> singerIds; // Danh sách ID ca sĩ sở hữu bài hát
+  bool isFavorite;
+  List<int> singerIds;
+  List<int> categoryIds;
 
   Song({
     required this.songId,
@@ -23,6 +25,8 @@ class Song {
     required this.createdAt,
     required this.isActive,
     required this.singerIds,
+    required this.categoryIds,
+    required this.isFavorite,
   });
 
   factory Song.fromJson(Map<String, dynamic> json) => Song(
@@ -37,6 +41,8 @@ class Song {
     createdAt: DateTime.parse(json['created_at']),
     isActive: json['is_active'],
     singerIds: List<int>.from(json['singer_ids'] ?? []),
+    categoryIds: List<int>.from(json['category_ids'] ?? []),
+    isFavorite: json['is_favorite'],
   );
 
   Map<String, dynamic> toJson() => {
@@ -51,5 +57,7 @@ class Song {
     'created_at': createdAt.toIso8601String(),
     'is_active': isActive,
     'singer_ids': singerIds,
+    'category_ids': categoryIds,
+    'is_favorite': isFavorite,
   };
 }

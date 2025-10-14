@@ -9,6 +9,7 @@ class User {
   DateTime createdAt;
   String role;
   bool isActive;
+  String avatar;
 
   User({
     required this.userId,
@@ -21,6 +22,7 @@ class User {
     required this.createdAt,
     required this.role,
     required this.isActive,
+    required this.avatar,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -34,6 +36,7 @@ class User {
     createdAt: DateTime.parse(json['created_at']),
     role: json['role'],
     isActive: json['is_active'],
+    avatar: json['avatar'],
   );
 
   Map<String, dynamic> toJson() => {
@@ -47,6 +50,7 @@ class User {
     'created_at': createdAt.toIso8601String(),
     'role': role,
     'is_active': isActive,
+    'avatar': avatar,
   };
 
   factory User.empty() => User(
@@ -60,5 +64,6 @@ class User {
     createdAt: DateTime.now(),
     role: 'Người dùng',
     isActive: false,
+    avatar: '',
   );
 }

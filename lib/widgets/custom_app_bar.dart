@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:symphony_music_app/core/constants.dart';
-import 'package:symphony_music_app/features/profile/profile_screen.dart';
+import 'package:symphony_music_app/ui/profile/profile_screen.dart';
 
 class CustomAppBar extends StatelessWidget {
   @override

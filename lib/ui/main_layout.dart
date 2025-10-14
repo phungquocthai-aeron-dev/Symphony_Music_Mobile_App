@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:symphony_music_app/features/favorite.dart';
-import 'package:symphony_music_app/features/library.dart';
-import 'package:symphony_music_app/features/search_home_screen.dart';
-import 'package:symphony_music_app/features/search_screen.dart';
+import 'package:symphony_music_app/ui/favorite.dart';
+import 'package:symphony_music_app/ui/library.dart';
+import 'package:symphony_music_app/ui/search_home_screen.dart';
+import 'package:symphony_music_app/ui/search_screen.dart';
 import 'package:symphony_music_app/models/song.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/bottom_navigation_bar.dart';
 import '../widgets/music_control_bar.dart';
-import 'example.dart';
-
-// import '../features/song/presentation/screens/song_screen.dart';
-import '../features/song/song.dart';
+import 'home.dart';
+import 'song/song.dart';
 
 class MainLayout extends StatefulWidget {
   @override
@@ -59,7 +57,7 @@ class _MainLayoutState extends State<MainLayout> {
                     );
                   case '/home':
                   default:
-                    return MaterialPageRoute(builder: (_) => ExampleScreen());
+                    return MaterialPageRoute(builder: (_) => HomeScreen());
                 }
               },
             ),

@@ -1,6 +1,5 @@
-import 'dart:ffi';
 import 'package:flutter/material.dart';
-import 'package:symphony_music_app/features/library.dart';
+import 'package:symphony_music_app/ui/library.dart';
 import '../models/song.dart';
 import 'package:provider/provider.dart';
 import '../providers/music_player_provider.dart';

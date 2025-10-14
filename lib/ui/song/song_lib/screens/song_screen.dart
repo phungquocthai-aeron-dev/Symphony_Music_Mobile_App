@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/features/library.dart';
+import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/player_controls.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/section_card.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/extra_card.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/song_cover.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/song_info.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/contributors_card.dart';
-import 'package:symphony_music_app/features/song/song_lib/widgets/artist_intro_card.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/player_controls.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/section_card.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/extra_card.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/song_cover.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/song_info.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/contributors_card.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/artist_intro_card.dart';
 
 class SongScreen extends StatelessWidget {
   final Song song;

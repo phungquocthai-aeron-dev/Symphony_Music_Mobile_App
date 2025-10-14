@@ -242,7 +242,6 @@ class MusicPlayerProvider extends ChangeNotifier {
       case PlayMode.shuffle:
         return Icons.shuffle;
       case PlayMode.nomarl:
-      default:
         return Icons.play_arrow;
     }
   }

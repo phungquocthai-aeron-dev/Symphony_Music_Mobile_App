@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/features/singer/singer_detail.dart';
+import 'package:symphony_music_app/ui/singer/singer_detail.dart';
 import '../providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
 import '../data/singer_manager.dart';
@@ -139,40 +139,38 @@ List<Widget> _buildSingerLinks(BuildContext context, List<int> singerIds) {
   for (int i = 0; i < singerIds.length; i++) {
     final singer = singerManager.findById(singerIds[i]);
 
-    if (singer != null) {
-      widgets.add(
-        GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    SingerDetailScreen(singerId: singer.singerId),
-              ),
-            );
-          },
-          child: Text(
-            singer.stageName,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
+    widgets.add(
+      GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  SingerDetailScreen(singerId: singer.singerId),
             ),
+          );
+        },
+        child: Text(
+          singer.stageName,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+
+    // Thêm dấu phẩy nếu chưa phải ca sĩ cuối cùng
+    if (i < singerIds.length - 1) {
+      widgets.add(
+        const Text(
+          ', ',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
           ),
         ),
       );
-
-      // Thêm dấu phẩy nếu chưa phải ca sĩ cuối cùng
-      if (i < singerIds.length - 1) {
-        widgets.add(
-          const Text(
-            ', ',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        );
-      }
     }
   }
 

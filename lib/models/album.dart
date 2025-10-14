@@ -5,6 +5,7 @@ class Album {
   DateTime releaseDate;
   String description;
   int singerId;
+  List<int> songIds;
 
   Album({
     required this.albumId,
@@ -13,6 +14,7 @@ class Album {
     required this.releaseDate,
     required this.description,
     required this.singerId,
+    required this.songIds,
   });
 
   factory Album.fromJson(Map<String, dynamic> json) => Album(
@@ -22,6 +24,7 @@ class Album {
     releaseDate: DateTime.parse(json['release_date']),
     description: json['description'],
     singerId: json['singerId'],
+    songIds: List<int>.from(json['song_ids'] ?? []),
   );
 
   Map<String, dynamic> toJson() => {
@@ -31,5 +34,6 @@ class Album {
     'release_date': releaseDate.toIso8601String(),
     'description': description,
     'singerId': singerId,
+    'song_ids': songIds,
   };
 }
