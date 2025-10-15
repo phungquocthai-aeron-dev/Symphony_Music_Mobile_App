@@ -17,7 +17,6 @@ class MusicPlayerProvider extends ChangeNotifier {
   bool _isShuffle = false;
   bool _isRepeat = false;
   bool _isLoading = false;
-
   // Getters
   Song? get currentSong => _currentSong;
   bool get isPlaying => _isPlaying;
@@ -30,6 +29,8 @@ class MusicPlayerProvider extends ChangeNotifier {
   double get progress => _totalDuration.inMilliseconds > 0
       ? _currentPosition.inMilliseconds / _totalDuration.inMilliseconds
       : 0.0;
+
+  Stream<Duration> get positionStream => _audioPlayer.onPositionChanged;
 
   // Lấy bài hát thịnh hành (theo lượt nghe)
   List<Song> getTopSongs([int? limit]) {
@@ -63,24 +64,22 @@ class MusicPlayerProvider extends ChangeNotifier {
     });
 
     _audioPlayer.onPlayerStateChanged.listen((PlayerState state) {
+      final wasPlaying = _isPlaying;
       _isPlaying = state == PlayerState.playing;
-      notifyListeners();
+
+      // CHỈ notify khi state thực sự thay đổi
+      if (wasPlaying != _isPlaying) {
+        notifyListeners();
+      }
     });
 
     _audioPlayer.onDurationChanged.listen((Duration duration) {
-      _totalDuration = duration;
-      notifyListeners();
+      if (_totalDuration != duration) {
+        _totalDuration = duration;
+        notifyListeners();
+      }
     });
 
-    // _audioPlayer.onPlayerComplete.listen((_) {
-    //   if (_isRepeat) {
-    //     _playCurrentSong();
-    //   } else {
-    //     nextSong();
-    //   }
-    // });
-
-    //Fix logic play music
     _audioPlayer.onPlayerComplete.listen((_) {
       switch (_playMode) {
         case PlayMode.repeatOne:

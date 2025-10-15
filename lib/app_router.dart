@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:symphony_music_app/data/song_manager.dart';
+import 'package:symphony_music_app/ui/home.dart';
+import 'package:symphony_music_app/ui/library.dart';
+import 'package:symphony_music_app/ui/favorite.dart';
+import 'package:symphony_music_app/ui/lyric/lyric.dart';
+import 'package:symphony_music_app/ui/search_home_screen.dart';
+import 'package:symphony_music_app/ui/singer/singer_detail.dart';
+import 'package:symphony_music_app/ui/song/song.dart';
+import 'package:symphony_music_app/ui/main_layout.dart';
+
+final GoRouter appRouter = GoRouter(
+  initialLocation: '/home',
+
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => MainLayout(child: child),
+      routes: [
+        GoRoute(
+          path: '/home',
+          name: 'home',
+          builder: (context, state) => HomeScreen(),
+        ),
+
+        GoRoute(
+          path: '/search_home',
+          name: 'search_home',
+          builder: (context, state) => SearchHomeScreen(),
+        ),
+        GoRoute(
+          path: '/library',
+          name: 'library',
+          builder: (context, state) => LibraryScreen(),
+        ),
+        GoRoute(
+          path: '/playlist',
+          name: 'playlist',
+          builder: (context, state) => FavoriteScreen(),
+        ),
+        GoRoute(
+          path: '/lyric',
+          name: 'lyric',
+          builder: (context, state) => LyricScreen(),
+        ),
+        GoRoute(
+          path: '/singer/:id',
+          name: 'singer_detail',
+          builder: (context, state) {
+            final id = int.tryParse(state.pathParameters['id'] ?? '');
+            if (id == null) {
+              return const Scaffold(
+                body: Center(child: Text('ID không hợp lệ')),
+              );
+            }
+            return SingerDetailScreen(singerId: id);
+          },
+        ),
+
+        GoRoute(
+          path: '/song/:id',
+          name: 'song',
+          builder: (context, state) {
+            final idStr = state.pathParameters['id'];
+            if (idStr == null) {
+              return const Scaffold(
+                body: Center(child: Text('ID không hợp lệ')),
+              );
+            }
+
+            final id = int.tryParse(idStr);
+            if (id == null) {
+              return const Scaffold(
+                body: Center(child: Text('ID không hợp lệ')),
+              );
+            }
+
+            final song = SongManager().findById(id);
+
+            if (song == null) {
+              return const Scaffold(
+                body: Center(child: Text('Không tìm thấy bài hát')),
+              );
+            }
+
+            return SongScreen(song: song);
+          },
+        ),
+      ],
+    ),
+  ],
+
+  debugLogDiagnostics: true,
+);

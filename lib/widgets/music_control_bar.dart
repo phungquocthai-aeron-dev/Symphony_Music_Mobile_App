@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/core/constants.dart';
-import 'package:symphony_music_app/ui/lyric/lyric.dart';
+import 'package:symphony_music_app/models/song.dart';
+import 'package:symphony_music_app/data/singer_manager.dart';
 import '../providers/music_player_provider.dart';
 
 class MusicControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Consumer<MusicPlayerProvider>(
-      builder: (context, musicProvider, child) {
-        final song = musicProvider.currentSong;
-
-        // Hông có bài hát thì hông hiển thị
+    return Selector<MusicPlayerProvider, Song?>(
+      selector: (_, provider) => provider.currentSong,
+      builder: (context, song, _) {
         if (song == null) {
-          return SizedBox.shrink();
+          return const SizedBox.shrink();
         }
 
         return SafeArea(
           top: false,
           child: Container(
             height: 60,
-            margin: EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-            padding: EdgeInsets.all(0),
+            margin: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: AppColors.darkGreyColor,
               borderRadius: BorderRadius.circular(12),
@@ -29,144 +28,20 @@ class MusicControlBar extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Thông tin bài hát và điều khiển
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      left: 10,
-                      top: 4,
-                      right: 10,
-                      bottom: 0,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Album art
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            image: song.songImg.isNotEmpty
-                                ? DecorationImage(
-                                    image: AssetImage(song.songImg),
-                                    fit: BoxFit.cover,
-                                    onError: (_, __) {},
-                                  )
-                                : null,
-                            color: Colors.grey[300],
-                          ),
-                          child: song.songImg.isEmpty
-                              ? Icon(Icons.music_note, color: Colors.grey[600])
-                              : null,
-                        ),
-                        SizedBox(width: 12),
-
-                        // Thông tin bài hát
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                song.songName,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                song.author,
-                                style: TextStyle(
-                                  color: AppColors.textDarkThemeColor,
-                                  fontSize: 12,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Thời gian
-                        // Text(
-                        //   '${musicProvider.formatDuration(musicProvider.currentPosition)} / ${musicProvider.formatDuration(musicProvider.totalDuration)}',
-                        //   style: TextStyle(fontSize: 10, color: Colors.grey[600]),
-                        // ),
-                        // SizedBox(width: 8),
-                        Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.lyrics_outlined, size: 25),
-                              padding: const EdgeInsets.all(4),
-                              color: AppColors.textDarkThemeColor,
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => LyricScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-
-                            IconButton(
-                              icon: const Icon(
-                                Icons.add_circle_outline_sharp,
-                                size: 25,
-                              ),
-                              padding: const EdgeInsets.all(4),
-                              color: AppColors.textDarkThemeColor,
-                              onPressed: () {
-                                _showAddOptions(context, song);
-                              },
-                            ),
-
-                            IconButton(
-                              icon: Icon(
-                                musicProvider.isPlaying
-                                    ? Icons.pause
-                                    : Icons.play_arrow,
-                                size: 25,
-                              ),
-                              onPressed: musicProvider.togglePlayPause,
-                              padding: const EdgeInsets.all(4),
-                              color: AppColors.textDarkThemeColor,
-                            ),
-                          ],
-                        ),
+                        _SongImage(song: song),
+                        const SizedBox(width: 12),
+                        Expanded(child: _SongInfo(song: song)),
+                        _ControlButtons(song: song),
                       ],
                     ),
                   ),
                 ),
-
-                // Thanh tiến trình
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: AppColors.primaryColor,
-                    inactiveTrackColor: Colors.grey[500],
-                    thumbColor: AppColors.primaryColor,
-                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 0),
-                    overlayShape: RoundSliderOverlayShape(overlayRadius: 12),
-                    trackHeight: 2,
-                  ),
-                  child: Slider(
-                    value: musicProvider.progress.clamp(0.0, 1.0),
-                    padding: EdgeInsets.only(
-                      left: 10,
-                      top: 2,
-                      right: 10,
-                      bottom: 0,
-                    ),
-                    onChanged: (value) {
-                      final duration = musicProvider.totalDuration;
-                      final position = Duration(
-                        milliseconds: (duration.inMilliseconds * value).round(),
-                      );
-                      musicProvider.seekTo(position);
-                    },
-                  ),
-                ),
+                const _ProgressSlider(),
               ],
             ),
           ),
@@ -174,8 +49,141 @@ class MusicControlBar extends StatelessWidget {
       },
     );
   }
+}
 
-  void _showAddOptions(BuildContext context, song) {
+class _SongImage extends StatelessWidget {
+  final Song song;
+  const _SongImage({required this.song});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push('/song/${song.songId}'),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          image: song.songImg.isNotEmpty
+              ? DecorationImage(
+                  image: AssetImage(song.songImg),
+                  fit: BoxFit.cover,
+                )
+              : null,
+          color: Colors.grey[300],
+        ),
+        child: song.songImg.isEmpty
+            ? Icon(Icons.music_note, color: Colors.grey[600])
+            : null,
+      ),
+    );
+  }
+}
+
+class _SongInfo extends StatelessWidget {
+  final Song song;
+  const _SongInfo({required this.song});
+
+  @override
+  Widget build(BuildContext context) {
+    final singerManager = SingerManager();
+    final singers = singerManager.findByIds(song.singerIds);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // --- Tên bài hát, nhấn để sang trang chi tiết ---
+        GestureDetector(
+          onTap: () => context.push('/song/${song.songId}'),
+          child: Text(
+            song.songName,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: Colors.white,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+
+        // --- Danh sách ca sĩ ---
+        Wrap(
+          spacing: 2,
+          children: [
+            for (int i = 0; i < singers.length; i++) ...[
+              GestureDetector(
+                onTap: () => context.push('/singer/${singers[i].singerId}'),
+                child: Text(
+                  singers[i].stageName,
+                  style: const TextStyle(
+                    color: AppColors.textDarkThemeColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (i < singers.length - 1)
+                const Text(
+                  ', ',
+                  style: TextStyle(
+                    color: AppColors.textDarkThemeColor,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ControlButtons extends StatelessWidget {
+  final Song song;
+  const _ControlButtons({required this.song});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        // --- Nút mở lyric ---
+        IconButton(
+          icon: const Icon(Icons.lyrics_outlined, size: 25),
+          color: AppColors.textDarkThemeColor,
+          onPressed: () {
+            context.push('/lyric');
+          },
+        ),
+
+        // --- Nút thêm vào playlist / yêu thích ---
+        IconButton(
+          icon: const Icon(Icons.add_circle_outline_sharp, size: 25),
+          color: AppColors.textDarkThemeColor,
+          onPressed: () {
+            _showAddOptions(context, song);
+          },
+        ),
+
+        // --- Nút play / pause ---
+        Selector<MusicPlayerProvider, bool>(
+          selector: (_, provider) => provider.isPlaying,
+          builder: (context, isPlaying, _) {
+            return IconButton(
+              icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow, size: 25),
+              color: AppColors.textDarkThemeColor,
+              onPressed: () {
+                context.read<MusicPlayerProvider>().togglePlayPause();
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _showAddOptions(BuildContext context, Song song) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.darkGreyColor,
@@ -199,12 +207,10 @@ class MusicControlBar extends StatelessWidget {
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  // TODO: Gọi hàm thêm vào danh sách yêu thích
                   print('Đã thêm "${song.songName}" vào yêu thích');
                 },
               ),
               const Divider(color: Colors.grey),
-
               ListTile(
                 leading: const Icon(
                   Icons.playlist_add,
@@ -226,7 +232,7 @@ class MusicControlBar extends StatelessWidget {
     );
   }
 
-  void _showPlaylistSelector(BuildContext context, song) {
+  void _showPlaylistSelector(BuildContext context, Song song) {
     final playlists = [
       'Chill',
       'Lofi',
@@ -254,6 +260,53 @@ class MusicControlBar extends StatelessWidget {
                 Navigator.pop(context);
                 print('Đã thêm "${song.songName}" vào playlist "$name"');
               },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ProgressSlider extends StatelessWidget {
+  const _ProgressSlider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<MusicPlayerProvider>(
+      builder: (context, musicProvider, _) {
+        return StreamBuilder<Duration>(
+          stream: musicProvider.positionStream,
+          builder: (context, snapshot) {
+            final position = snapshot.data ?? Duration.zero;
+            final total = musicProvider.totalDuration;
+            final progress = total.inMilliseconds == 0
+                ? 0.0
+                : position.inMilliseconds / total.inMilliseconds;
+
+            return SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppColors.primaryColor,
+                inactiveTrackColor: Colors.grey[500],
+                thumbColor: AppColors.primaryColor,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
+                trackHeight: 2,
+              ),
+              child: Slider(
+                value: progress.clamp(0.0, 1.0),
+                padding: const EdgeInsets.only(
+                  left: 10,
+                  top: 2,
+                  right: 10,
+                  bottom: 0,
+                ),
+                onChanged: (value) {
+                  final seekPos = Duration(
+                    milliseconds: (total.inMilliseconds * value).round(),
+                  );
+                  musicProvider.seekTo(seekPos);
+                },
+              ),
             );
           },
         );

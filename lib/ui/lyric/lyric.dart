@@ -144,7 +144,7 @@ class _LyricScreenState extends State<LyricScreen>
       });
 
       if (_scrollController.hasClients) {
-        final targetScroll = (newIndex * 40.0) - 10;
+        final targetScroll = (newIndex * 40.0) - 40;
         _scrollController.animateTo(
           targetScroll.clamp(0.0, _scrollController.position.maxScrollExtent),
           duration: const Duration(milliseconds: 400),
@@ -168,6 +168,7 @@ class _LyricScreenState extends State<LyricScreen>
       backgroundColor: AppColors.blackColor,
       appBar: AppBar(
         title: const Text("Lời bài hát"),
+        toolbarHeight: 40,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -189,14 +190,22 @@ class _LyricScreenState extends State<LyricScreen>
         child: Padding(
           padding: const EdgeInsets.only(
             left: 30,
-            top: 20,
+            top: 5,
             right: 30,
-            bottom: 60,
+            bottom: 80,
           ),
           child: Column(
             children: [
               VinylStackAction(controller: _controller),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
+              Text(
+                _currentSong!.songName,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDarkThemeColor,
+                ),
+              ),
               Expanded(
                 child: LyricsListAction(
                   lyrics: _lyrics,
@@ -204,6 +213,7 @@ class _LyricScreenState extends State<LyricScreen>
                   currentLineIndex: _currentLineIndex,
                 ),
               ),
+              const SizedBox(height: 50),
             ],
           ),
         ),
@@ -307,7 +317,7 @@ class LyricsListAction extends StatelessWidget {
               style: TextStyle(
                 color: isActive
                     ? AppColors.primaryColor
-                    : AppColors.textPrimary.withOpacity(0.6),
+                    : AppColors.textPrimary.withAlpha(180),
                 fontSize: isActive ? 20 : 16,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               ),

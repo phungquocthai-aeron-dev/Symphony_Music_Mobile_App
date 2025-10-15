@@ -145,4 +145,8 @@ class SingerManager {
       orElse: () => throw Exception("Không tìm thấy ca sĩ"),
     );
   }
+
+  List<Singer> findByIds(List<int> ids) {
+    return _singers.where((s) => ids.contains(s.singerId)).toList();
+  }
 }

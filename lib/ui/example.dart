@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/ui/singer/singer_detail.dart';
 import '../providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
 import '../data/singer_manager.dart';
@@ -71,11 +71,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
                         onTap: () {
                           // Truyền song vào arguments
                           musicProvider.playSong(song);
-                          Navigator.pushNamed(
-                            context,
-                            '/song',
-                            arguments: song,
-                          );
+                          context.push('/song/${song.songId}');
                         },
                         child: Text(
                           song.songName,
@@ -142,13 +138,7 @@ List<Widget> _buildSingerLinks(BuildContext context, List<int> singerIds) {
     widgets.add(
       GestureDetector(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  SingerDetailScreen(singerId: singer.singerId),
-            ),
-          );
+          context.push('/singer/${singer.singerId}');
         },
         child: Text(
           singer.stageName,
