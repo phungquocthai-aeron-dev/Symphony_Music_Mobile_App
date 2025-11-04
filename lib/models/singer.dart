@@ -1,27 +1,48 @@
+import 'dart:io';
+
 class Singer {
-  int singerId;
-  String stageName;
-  String singerAvatar;
-  int userId;
+  final String? id;
+  final String stageName;
+  final String avatarUrl;
+  final File? avatarFile;
+  final String userId;
 
   Singer({
-    required this.singerId,
+    this.id,
     required this.stageName,
-    required this.singerAvatar,
     required this.userId,
+    this.avatarFile,
+    this.avatarUrl = '',
   });
 
-  factory Singer.fromJson(Map<String, dynamic> json) => Singer(
-    singerId: json['singer_id'],
-    stageName: json['stage_name'],
-    singerAvatar: json['singer_avatar'],
-    userId: json['user_id'],
-  );
+  Singer copyWith({
+    String? id,
+    String? stageName,
+    String? avatarUrl,
+    File? avatarFile,
+    String? userId,
+  }) {
+    return Singer(
+      id: id ?? this.id,
+      stageName: stageName ?? this.stageName,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      avatarFile: avatarFile ?? this.avatarFile,
+      userId: userId ?? this.userId,
+    );
+  }
 
-  Map<String, dynamic> toJson() => {
-    'singer_id': singerId,
-    'stage_name': stageName,
-    'singer_avatar': singerAvatar,
-    'user_id': userId,
-  };
+  Map<String, dynamic> toJson() {
+    return {'stage_name': stageName, 'userId': userId};
+  }
+
+  factory Singer.fromJson(Map<String, dynamic> json) {
+    return Singer(
+      id: json['id'],
+      stageName: json['stage_name'] ?? '',
+      avatarUrl: json['avatar'] ?? '',
+      userId: json['userId'] ?? '',
+    );
+  }
+
+  bool hasAvatar() => avatarUrl.isNotEmpty || avatarFile != null;
 }

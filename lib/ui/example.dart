@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
-import '../data/singer_manager.dart';
+import '../managers/singers_manager.dart';
 
 class ExampleScreen extends StatefulWidget {
   @override
@@ -33,7 +33,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
                   itemBuilder: (context, index) {
                     final song = musicProvider.playlist[index];
                     final isCurrentSong =
-                        musicProvider.currentSong?.songId == song.songId;
+                        musicProvider.currentSong?.id == song.id;
 
                     return ListTile(
                       leading: Container(
@@ -41,25 +41,24 @@ class _ExampleScreenState extends State<ExampleScreen> {
                         height: 50,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          image: song.songImg.isNotEmpty
+                          color: Colors.blue[100],
+                          image: song.songImgUrl.isNotEmpty
                               ? DecorationImage(
-                                  image: AssetImage(song.songImg),
+                                  image: NetworkImage(
+                                    song.songImgUrl,
+                                  ), // dùng URL từ PocketBase
                                   fit: BoxFit.cover,
                                   onError: (_, __) {},
                                 )
                               : null,
-                          color: Colors.blue[100],
                         ),
-                        child: song.songImg.isEmpty
+                        child: song.songImgUrl.isEmpty
                             ? Icon(
                                 Icons.music_note,
                                 color: AppColors.primaryColor,
                               )
                             : (isCurrentSong && musicProvider.isPlaying)
-                            ? Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                            ? Center(
                                 child: Icon(
                                   Icons.volume_up,
                                   color: Colors.white,
@@ -71,7 +70,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
                         onTap: () {
                           // Truyền song vào arguments
                           musicProvider.playSong(song);
-                          context.push('/song/${song.songId}');
+                          context.push('/song/${song.id}');
                         },
                         child: Text(
                           song.songName,
@@ -128,17 +127,18 @@ class _ExampleScreenState extends State<ExampleScreen> {
   }
 }
 
-List<Widget> _buildSingerLinks(BuildContext context, List<int> singerIds) {
-  final singerManager = SingerManager();
+List<Widget> _buildSingerLinks(BuildContext context, List<String> singerIds) {
+  final singerManager = SingersManager();
   final List<Widget> widgets = [];
 
   for (int i = 0; i < singerIds.length; i++) {
     final singer = singerManager.findById(singerIds[i]);
+    if (singer == null) continue;
 
     widgets.add(
       GestureDetector(
         onTap: () {
-          context.push('/singer/${singer.singerId}');
+          context.push('/singer/${singer.id}'); // id là String
         },
         child: Text(
           singer.stageName,
@@ -150,7 +150,6 @@ List<Widget> _buildSingerLinks(BuildContext context, List<int> singerIds) {
       ),
     );
 
-    // Thêm dấu phẩy nếu chưa phải ca sĩ cuối cùng
     if (i < singerIds.length - 1) {
       widgets.add(
         const Text(

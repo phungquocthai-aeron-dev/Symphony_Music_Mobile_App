@@ -1,31 +1,34 @@
 class Playlist {
-  int playlistId;
-  String playlistName;
-  DateTime createdAt;
-  List<int> songIds;
-  int userId;
+  final String? id;
+  final String playlistName;
+  final DateTime createdAt;
+  final List<String> songIds;
+  final String userId;
 
   Playlist({
-    required this.playlistId,
+    this.id,
     required this.playlistName,
     required this.createdAt,
     required this.songIds,
     required this.userId,
   });
 
-  factory Playlist.fromJson(Map<String, dynamic> json) => Playlist(
-    playlistId: json['playlist_id'],
-    playlistName: json['playlist_name'],
-    createdAt: DateTime.parse(json['created_at']),
-    songIds: List<int>.from(json['song_ids'] ?? []),
-    userId: json['user_id'],
-  );
-
   Map<String, dynamic> toJson() => {
-    'playlist_id': playlistId,
     'playlist_name': playlistName,
     'created_at': createdAt.toIso8601String(),
     'song_ids': songIds,
-    'user_id': userId,
+    'userId': userId,
   };
+
+  factory Playlist.fromJson(Map<String, dynamic> json) {
+    return Playlist(
+      id: json['id'],
+      playlistName: json['playlist_name'] ?? '',
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
+      songIds: List<String>.from(json['song_ids'] ?? []),
+      userId: json['userId'] ?? '',
+    );
+  }
 }

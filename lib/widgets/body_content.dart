@@ -18,8 +18,8 @@ class BodyContent extends StatelessWidget {
         return SearchHomeScreen();
       case 2:
         return LibraryScreen();
-      case 3:
-        return FavoriteScreen();
+      // case 3:
+      //   return FavoriteScreen();
       default:
         return HomeScreen();
     }

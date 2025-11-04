@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/core/constants.dart';
 import 'package:symphony_music_app/models/song.dart';
-import 'package:symphony_music_app/data/singer_manager.dart';
 import '../providers/music_player_provider.dart';
+import '../managers/singers_manager.dart';
 
 class MusicControlBar extends StatelessWidget {
   @override
@@ -58,21 +58,21 @@ class _SongImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.push('/song/${song.songId}'),
+      onTap: () => context.push('/song/${song.id}'),
       child: Container(
         width: 40,
         height: 40,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          image: song.songImg.isNotEmpty
+          image: song.songImgUrl.isNotEmpty
               ? DecorationImage(
-                  image: AssetImage(song.songImg),
+                  image: NetworkImage(song.songImgUrl),
                   fit: BoxFit.cover,
                 )
               : null,
           color: Colors.grey[300],
         ),
-        child: song.songImg.isEmpty
+        child: song.songImgUrl.isEmpty
             ? Icon(Icons.music_note, color: Colors.grey[600])
             : null,
       ),
@@ -86,7 +86,7 @@ class _SongInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final singerManager = SingerManager();
+    final singerManager = SingersManager();
     final singers = singerManager.findByIds(song.singerIds);
 
     return Column(
@@ -95,7 +95,7 @@ class _SongInfo extends StatelessWidget {
       children: [
         // --- Tên bài hát, nhấn để sang trang chi tiết ---
         GestureDetector(
-          onTap: () => context.push('/song/${song.songId}'),
+          onTap: () => context.push('/song/${song.id}'),
           child: Text(
             song.songName,
             style: const TextStyle(
@@ -113,7 +113,7 @@ class _SongInfo extends StatelessWidget {
           children: [
             for (int i = 0; i < singers.length; i++) ...[
               GestureDetector(
-                onTap: () => context.push('/singer/${singers[i].singerId}'),
+                onTap: () => context.push('/singer/${singers[i].id}'),
                 child: Text(
                   singers[i].stageName,
                   style: const TextStyle(

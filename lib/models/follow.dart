@@ -1,16 +1,23 @@
 class Follow {
-  int followId;
-  DateTime followAt;
+  final String userId;
+  final String singerId;
+  final DateTime followAt;
 
-  Follow({required this.followId, required this.followAt});
+  Follow({
+    required this.userId,
+    required this.singerId,
+    required this.followAt,
+  });
 
   factory Follow.fromJson(Map<String, dynamic> json) => Follow(
-    followId: json['follow_id'],
+    userId: json['user_id'],
+    singerId: json['singer_id'],
     followAt: DateTime.parse(json['follow_at']),
   );
 
   Map<String, dynamic> toJson() => {
-    'follow_id': followId,
+    'user_id': userId,
+    'singer_id': singerId,
     'follow_at': followAt.toIso8601String(),
   };
 }

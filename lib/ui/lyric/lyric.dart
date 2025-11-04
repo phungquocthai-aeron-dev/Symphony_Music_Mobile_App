@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
 import '../../providers/music_player_provider.dart';
 import '../../models/song.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class LyricScreen extends StatefulWidget {
   const LyricScreen({super.key});
@@ -54,7 +55,7 @@ class _LyricScreenState extends State<LyricScreen>
   }
 
   Future<void> _loadLyrics(Song? song) async {
-    if (song == null || song.lrc.isEmpty) {
+    if (song == null) {
       if (mounted) {
         setState(() {
           _lyrics = [];
@@ -64,8 +65,35 @@ class _LyricScreenState extends State<LyricScreen>
       return;
     }
 
+    String? rawLrc;
+
     try {
-      String rawLrc = await rootBundle.loadString(song.lrc);
+      if (song.lrcFile != null && await song.lrcFile!.exists()) {
+        rawLrc = await song.lrcFile!.readAsString();
+      } else if (song.lrcFileUrl.isNotEmpty) {
+        final response = await http.get(Uri.parse(song.lrcFileUrl));
+        if (response.statusCode == 200) {
+          rawLrc = utf8.decode(response.bodyBytes);
+        } else {
+          throw Exception("Không thể tải file LRC: ${response.statusCode}");
+        }
+      }
+
+      if (rawLrc == null || rawLrc.trim().isEmpty) {
+        if (mounted) {
+          setState(() {
+            _lyrics = [
+              _LyricLine(
+                time: Duration.zero,
+                text: 'Bài hát không hỗ trợ hiển thị lời',
+              ),
+            ];
+            _currentLineIndex = 0;
+          });
+        }
+        return;
+      }
+
       final lines = rawLrc.split('\n');
       final newLyrics = lines
           .map((line) {
@@ -109,13 +137,11 @@ class _LyricScreenState extends State<LyricScreen>
         });
       }
     } catch (e) {
+      debugPrint('Lỗi đọc LRC: $e');
       if (mounted) {
         setState(() {
           _lyrics = [
-            _LyricLine(
-              time: Duration.zero,
-              text: 'Bài hát không hỗ trợ tính năng này',
-            ),
+            _LyricLine(time: Duration.zero, text: 'Không thể tải lời bài hát'),
           ];
         });
       }
@@ -248,19 +274,62 @@ class VinylStackAction extends StatelessWidget {
                 width: 320,
               ),
             ),
+
             Positioned(
               child: RotationTransition(
                 turns: controller,
                 child: ClipOval(
-                  child: Image.asset(
-                    song?.songImg ?? 'assets/song_images/thangdien.jpg',
-                    width: 230,
-                    height: 230,
-                    fit: BoxFit.cover,
-                  ),
+                  child: song != null && song.songImgUrl.isNotEmpty
+                      ? Image.network(
+                          song.songImgUrl,
+                          width: 230,
+                          height: 230,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return SizedBox(
+                              width: 230,
+                              height: 230,
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  value: progress.expectedTotalBytes != null
+                                      ? progress.cumulativeBytesLoaded /
+                                            (progress.expectedTotalBytes ?? 1)
+                                      : null,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 230,
+                              height: 230,
+                              color: Colors.grey.shade800,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.music_note,
+                                color: Colors.white54,
+                                size: 60,
+                              ),
+                            );
+                          },
+                        )
+                      : Container(
+                          width: 230,
+                          height: 230,
+                          color: Colors.grey.shade800,
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.music_note,
+                            color: Colors.white54,
+                            size: 60,
+                          ),
+                        ),
                 ),
               ),
             ),
+
             Positioned(
               top: 0,
               right: 10,

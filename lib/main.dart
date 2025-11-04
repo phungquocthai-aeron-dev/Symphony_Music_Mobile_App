@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/music_player_provider.dart';
-import 'providers/playback_options_provider.dart';
-import 'providers/playback_progress_provider.dart';
 import 'package:symphony_music_app/core/theme.dart';
-import 'services/audio_service.dart';
+// import 'services/audio_service.dart';
 import 'app_router.dart';
 
 void main() {
@@ -18,15 +16,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider(create: (_) => AudioService()),
-        ChangeNotifierProvider(
-          create: (context) =>
-              PlaybackOptionsProvider(context.read<AudioService>()),
-        ),
-        ChangeNotifierProvider(
-          create: (context) =>
-              PlaybackProgressProvider(context.read<AudioService>()),
-        ),
+        // Provider(create: (_) => AudioService()),
+        // ChangeNotifierProvider(
+        //   create: (context) =>
+        //       PlaybackOptionsProvider(context.read<AudioService>()),
+        // ),
+        // ChangeNotifierProvider(
+        //   create: (context) =>
+        //       PlaybackProgressProvider(context.read<AudioService>()),
+        // ),
         ChangeNotifierProvider(create: (_) => MusicPlayerProvider()),
       ],
 
