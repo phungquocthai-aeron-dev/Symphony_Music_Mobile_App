@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/managers/categories_manager.dart';
+import 'package:symphony_music_app/managers/favorites_manager.dart';
+import 'package:symphony_music_app/managers/follows_manager.dart';
+import 'package:symphony_music_app/managers/playlists_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
+import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/managers/users_manager.dart';
 import 'providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/theme.dart';
 // import 'services/audio_service.dart';
 import 'app_router.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
+
   runApp(const MyApp());
 }
 
@@ -26,6 +38,14 @@ class MyApp extends StatelessWidget {
         //       PlaybackProgressProvider(context.read<AudioService>()),
         // ),
         ChangeNotifierProvider(create: (_) => MusicPlayerProvider()),
+        ChangeNotifierProvider(create: (_) => SongsManager()),
+        ChangeNotifierProvider(create: (_) => SingersManager()),
+        ChangeNotifierProvider(create: (_) => AlbumsManager()),
+        ChangeNotifierProvider(create: (_) => PlaylistsManager()),
+        ChangeNotifierProvider(create: (_) => FavoritesManager()),
+        ChangeNotifierProvider(create: (_) => FollowManager()),
+        ChangeNotifierProvider(create: (_) => UsersManager()),
+        ChangeNotifierProvider(create: (_) => CategoriesManager()),
       ],
 
       child: MaterialApp.router(

@@ -1,55 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
-import '../providers/music_player_provider.dart';
+import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<void> _fetchSongsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    // fetch dữ liệu từ PocketBase thông qua SongsManager
+    _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<MusicPlayerProvider>(
-      builder: (context, musicProvider, child) {
-        final topSongs = SongsManager().getTopSongs(5);
-        return Padding(
-          padding: EdgeInsets.all(8),
-          child: SingleChildScrollView(
+    return Scaffold(
+      body: FutureBuilder(
+        future: _fetchSongsFuture,
+        builder: (ctx, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return RefreshIndicator(
+            onRefresh: () => context.read<SongsManager>().fetchSongs(),
+            child: const SongListBody(),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// =================== Nội dung chính sau khi load xong ===================
+class SongListBody extends StatelessWidget {
+  const SongListBody({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer2<SongsManager, MusicPlayerProvider>(
+      builder: (context, songsManager, musicProvider, _) {
+        final topSongs = songsManager.getTopSongs(5);
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const BannerSlider(),
                 const SizedBox(height: 16),
-
-                // ----------------- Bài hát thịnh hàng -----------------
                 _buildHorizontalSongList(
                   context,
                   topSongs,
                   musicProvider,
-                  title: "Thịnh Hành",
+                  title: "Thịnh hành",
                 ),
-
-                // ----------------- Ca sĩ nổi bật -----------------
                 _buildHorizontalSongList(
                   context,
                   topSongs,
                   musicProvider,
-                  title: "Ca Sĩ",
+                  title: "Ca sĩ nổi bật",
                 ),
-
-                // ----------------- Album nổi bật -----------------
                 _buildHorizontalSongList(
                   context,
                   topSongs,
                   musicProvider,
-                  title: "Album Nổi Bật",
+                  title: "Album nổi bật",
                 ),
-
-                // ----------------- Thể loại -----------------
-                _buildCategoriesSection(),
-
-                // ----------------- Bài hát của bạn -----------------
                 _buildUserSongsSection(context, musicProvider),
-
-                const SizedBox(height: 40),
+                const SizedBox(height: 32),
               ],
             ),
           ),
@@ -58,12 +86,23 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // ---------------- DANH SÁCH BÀI HÁT DẠNG NGANG ----------------
   Widget _buildHorizontalSongList(
     BuildContext context,
     List songs,
     MusicPlayerProvider musicProvider, {
     required String title,
   }) {
+    if (songs.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text(
+          "Không có dữ liệu $title.",
+          style: const TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -99,7 +138,7 @@ class HomeScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final song = songs[index];
               return RecentItem(
-                imagePath: song.songImgUrl, // sử dụng URL PocketBase
+                imagePath: song.songImgUrl,
                 title: song.songName,
                 onPressed: () {
                   musicProvider.playSong(song);
@@ -113,66 +152,29 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoriesSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
-                'Thể loại',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              Text("Xem tất cả >", style: TextStyle(color: Colors.grey)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 180,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildTag("#hip hop việt nam", () {}),
-                const SizedBox(width: 12),
-                _buildTag("#vietnamese trap", () {}),
-                const SizedBox(width: 12),
-                _buildTag("#pop rap", () {}),
-                const SizedBox(width: 12),
-                _buildTag("#indie vibe", () {}),
-                const SizedBox(width: 12),
-                _buildTag("#ballad chill", () {}),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
+  // ---------------- DANH SÁCH BÀI HÁT CỦA NGƯỜI DÙNG ----------------
   Widget _buildUserSongsSection(
     BuildContext context,
     MusicPlayerProvider musicProvider,
   ) {
+    if (musicProvider.playlist.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          'Chưa có bài hát nào trong playlist của bạn.',
+          style: TextStyle(color: Colors.grey[400]),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
-                'Bài Hát Của Bạn',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              Text("Xem tất cả >", style: TextStyle(color: Colors.grey)),
-            ],
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Bài hát của bạn',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
         ListView.builder(
@@ -203,33 +205,18 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
               ),
-              title: GestureDetector(
-                onTap: () {
-                  musicProvider.playSong(song);
-                  Navigator.pushNamed(context, '/song', arguments: song);
-                },
-                child: Text(
-                  song.songName,
-                  style: TextStyle(
-                    fontWeight: isCurrentSong
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: isCurrentSong
-                        ? AppColors.primaryColor
-                        : AppColors.textDarkThemeColor,
-                  ),
+              title: Text(
+                song.songName,
+                style: TextStyle(
+                  fontWeight: isCurrentSong
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: isCurrentSong
+                      ? AppColors.primaryColor
+                      : AppColors.textDarkThemeColor,
                 ),
               ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(song.author),
-                  Text(
-                    '${song.totalListens} lượt nghe',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  ),
-                ],
-              ),
+              subtitle: Text(song.author),
               trailing: Icon(
                 isCurrentSong && musicProvider.isPlaying
                     ? Icons.pause
@@ -248,40 +235,9 @@ class HomeScreen extends StatelessWidget {
       ],
     );
   }
-
-  Widget _buildTag(String text, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: Colors.grey[800],
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.music_note,
-              color: AppColors.textDarkThemeColor,
-              size: 40,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textDarkThemeColor),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-// BannerSlider dùng NetworkImage
+// =================== BANNER SLIDER ===================
 class BannerSlider extends StatefulWidget {
   const BannerSlider({super.key});
 
@@ -292,10 +248,9 @@ class BannerSlider extends StatefulWidget {
 class _BannerSliderState extends State<BannerSlider> {
   final PageController _controller = PageController();
   int _currentPage = 0;
-
   final List<String> banners = [
-    "https://your-pocketbase-url.com/files/banner1.jpg",
-    "https://your-pocketbase-url.com/files/banner2.jpg",
+    "assets/home_images/banner1.jpg",
+    "assets/home_images/banner2.jpg",
   ];
 
   @override
@@ -314,7 +269,7 @@ class _BannerSliderState extends State<BannerSlider> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   image: DecorationImage(
-                    image: NetworkImage(banners[index]),
+                    image: AssetImage(banners[index]),
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -323,7 +278,7 @@ class _BannerSliderState extends State<BannerSlider> {
           ),
         ),
         Positioned(
-          top: 8,
+          bottom: 8,
           right: 24,
           child: Row(
             children: List.generate(
@@ -345,10 +300,11 @@ class _BannerSliderState extends State<BannerSlider> {
   }
 }
 
+// =================== ITEM BÀI HÁT ===================
 class RecentItem extends StatelessWidget {
   final String imagePath;
   final String title;
-  final void Function()? onPressed;
+  final VoidCallback? onPressed;
 
   const RecentItem({
     super.key,

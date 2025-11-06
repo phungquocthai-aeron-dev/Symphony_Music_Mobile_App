@@ -75,7 +75,9 @@ class SongsManager with ChangeNotifier {
   }
 
   List<Song> getTopSongs(int top) {
-    return [];
+    final sortedSongs = [..._songs];
+    sortedSongs.sort((a, b) => b.totalListens.compareTo(a.totalListens));
+    return sortedSongs.take(top).toList();
   }
 
   List<Song> fetchFavoriteSongs(String userId) {

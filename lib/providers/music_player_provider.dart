@@ -122,6 +122,8 @@ class MusicPlayerProvider extends ChangeNotifier {
   }
 
   Future<void> _playCurrentSong() async {
+    print('Đang phát URL: ${_currentSong!.songFileUrl}');
+
     if (_isLoading) return;
     _isLoading = true;
 

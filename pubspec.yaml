@@ -44,3 +44,4 @@ flutter:
     - assets/lrc/
     - assets/lyrics/
     - assets/other_images/
+    - .env

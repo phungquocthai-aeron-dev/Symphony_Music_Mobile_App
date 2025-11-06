@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import '../../models/category.dart';
 import '../services/categories_service.dart';
 
-class CategoryManager with ChangeNotifier {
+class CategoriesManager with ChangeNotifier {
   final CategoriesService _categoriesService = CategoriesService();
   List<Category> _categories = [];
 
