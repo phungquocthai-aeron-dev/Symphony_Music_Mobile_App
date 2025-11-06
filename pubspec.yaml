@@ -38,3 +38,4 @@ flutter:
     - assets/user_avatars/
     - assets/home_images/
     - assets/other_images/
+    - .env
