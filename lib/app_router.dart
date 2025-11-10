@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/models/song.dart';
+import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
@@ -33,11 +36,11 @@ final GoRouter appRouter = GoRouter(
           name: 'library',
           builder: (context, state) => LibraryScreen(),
         ),
-        // GoRoute(
-        //   path: '/playlist',
-        //   name: 'playlist',
-        //   builder: (context, state) => FavoriteScreen(),
-        // ),
+        GoRoute(
+          path: '/favorite',
+          name: 'favorite',
+          builder: (context, state) => FavoriteSongsScreen(),
+        ),
         GoRoute(
           path: '/lyric',
           name: 'lyric',
@@ -56,35 +59,25 @@ final GoRouter appRouter = GoRouter(
             return SingerDetailScreen(singerId: id);
           },
         ),
-        // GoRoute(
-        //   path: '/song/:id',
-        //   name: 'song',
-        //   builder: (context, state) {
-        //     final idStr = state.pathParameters['id'];
-        //     if (idStr == null) {
-        //       return const Scaffold(
-        //         body: Center(child: Text('ID không hợp lệ')),
-        //       );
-        //     }
+        GoRoute(
+          path: '/song/:id',
+          name: 'song',
+          builder: (context, state) {
+            final extraSong = state.extra as Song?;
+            final id = state.pathParameters['id'];
 
-        //     final id = int.tryParse(idStr);
-        //     if (id == null) {
-        //       return const Scaffold(
-        //         body: Center(child: Text('ID không hợp lệ')),
-        //       );
-        //     }
+            final songsManager = context.read<SongsManager>();
+            final song =
+                extraSong ?? (id != null ? songsManager.findById(id) : null);
 
-        //     final song = SongsManager().findById(id);
-
-        //     if (song == null) {
-        //       return const Scaffold(
-        //         body: Center(child: Text('Không tìm thấy bài hát')),
-        //       );
-        //     }
-
-        //     return SongScreen(song: song);
-        //   },
-        // ),
+            if (song == null) {
+              return const Scaffold(
+                body: Center(child: Text('Không tìm thấy bài hát')),
+              );
+            }
+            return SongScreen(song: song);
+          },
+        ),
       ],
     ),
   ],

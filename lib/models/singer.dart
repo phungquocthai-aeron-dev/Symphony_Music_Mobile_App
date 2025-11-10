@@ -45,4 +45,9 @@ class Singer {
   }
 
   bool hasAvatar() => avatarUrl.isNotEmpty || avatarFile != null;
+
+  String getAvatarUrl(String baseUrl) {
+    if (avatarUrl.isEmpty || id == null) return '';
+    return '$baseUrl/api/files/singers/$id/$avatarUrl';
+  }
 }

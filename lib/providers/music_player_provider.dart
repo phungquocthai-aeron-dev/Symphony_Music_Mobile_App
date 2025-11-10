@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:symphony_music_app/models/singer.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../models/song.dart';
 import 'dart:math';
 import '../managers/songs_manager.dart';
@@ -155,6 +157,17 @@ class MusicPlayerProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> removeFavorite(String userId, String songId) async {
+    final pb = await getPocketbaseInstance();
+    final records = await pb
+        .collection('favorites')
+        .getList(filter: 'user="$userId" && song="$songId"');
+
+    if (records.items.isNotEmpty) {
+      await pb.collection('favorites').delete(records.items.first.id);
+    }
+  }
+
   Future<void> nextSong({bool isShuffle = false}) async {
     if (_playlist.isEmpty) return;
 
@@ -206,4 +219,23 @@ class MusicPlayerProvider extends ChangeNotifier {
     _audioPlayer.dispose();
     super.dispose();
   }
+
+  IconData get playModeIcon {
+    switch (_playMode) {
+      case PlayMode.normal:
+        return Icons.arrow_right_alt;
+      case PlayMode.repeatOne:
+        return Icons.repeat_one;
+      case PlayMode.repeatAll:
+        return Icons.repeat;
+      case PlayMode.shuffle:
+        return Icons.shuffle;
+    }
+  }
+
+  Color get playModeColor {
+    return _playMode == PlayMode.normal ? Colors.white : Colors.blueAccent;
+  }
+
+  findBySingerId(List<String> singerIds) {}
 }

@@ -85,4 +85,25 @@ class AuthService {
 
     return User.fromJson(model.toJson());
   }
+
+  //tạm dùng
+  Future<User?> get currentUser async {
+    return await getUserFromStore();
+  }
+
+  //test yêu thích
+  Future<User?> getFirstUser() async {
+    try {
+      final pb = await getPocketbaseInstance();
+      final records = await pb.collection('users').getList(perPage: 1);
+
+      if (records.items.isNotEmpty) {
+        return User.fromJson(records.items.first.toJson());
+      }
+      return null;
+    } catch (e) {
+      print('Error fetching first user: $e');
+      return null;
+    }
+  }
 }

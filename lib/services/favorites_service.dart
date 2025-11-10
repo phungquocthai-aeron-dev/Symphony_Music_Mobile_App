@@ -9,6 +9,7 @@ class FavoritesService {
   Future<Favorite?> addFavorite(String userId, String songId) async {
     try {
       final pb = await getPocketbaseInstance();
+      print('Trying to add favorite: user=${userId}, song=${songId}');
       final record = await pb
           .collection('favorites')
           .create(
@@ -18,7 +19,7 @@ class FavoritesService {
               'favorited_at': DateTime.now().toIso8601String(),
             },
           );
-
+      print('Created record: ${record.id}');
       return Favorite.fromJson(record.toJson());
     } catch (e) {
       print('Error adding favorite: $e');

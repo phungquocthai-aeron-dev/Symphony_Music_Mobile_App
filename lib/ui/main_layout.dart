@@ -79,7 +79,7 @@ class _MainLayoutState extends State<MainLayout> {
                     context.go('/library');
                     break;
                   case 3:
-                    context.go('/playlist');
+                    context.go('/favorite');
                     break;
                 }
               },

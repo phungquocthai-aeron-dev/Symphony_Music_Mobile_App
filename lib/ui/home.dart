@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
@@ -142,7 +143,11 @@ class SongListBody extends StatelessWidget {
                 title: song.songName,
                 onPressed: () {
                   musicProvider.playSong(song);
-                  Navigator.pushNamed(context, '/song', arguments: song);
+                  context.goNamed(
+                    'song',
+                    pathParameters: {'id': song.id},
+                    extra: song,
+                  );
                 },
               );
             },

@@ -42,7 +42,7 @@ class SongsManager with ChangeNotifier {
     }
   }
 
-  Song? findById(int id) {
+  Song? findById(String id) {
     try {
       return _songs.firstWhere((song) => song.id == id);
     } catch (e) {

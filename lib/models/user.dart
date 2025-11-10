@@ -1,7 +1,7 @@
 import 'dart:io';
 
 class User {
-  final String? id;
+  final String id;
   final String fullname;
   final String phone;
   final String email;
@@ -15,7 +15,7 @@ class User {
   final String avatarUrl;
 
   User({
-    this.id,
+    required this.id,
     required this.fullname,
     required this.phone,
     required this.email,

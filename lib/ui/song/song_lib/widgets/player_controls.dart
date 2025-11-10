@@ -1,14 +1,14 @@
-// import 'package:flutter/material.dart';
-// import 'package:symphony_music_app/ui/song/song_lib/widgets/progress_slider.dart';
-// import 'package:symphony_music_app/ui/song/song_lib/widgets/control_buttons.dart';
+import 'package:flutter/material.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/progress_slider.dart';
+import 'package:symphony_music_app/ui/song/song_lib/widgets/control_buttons.dart';
 
-// class PlayerControls extends StatelessWidget {
-//   const PlayerControls({Key? key}) : super(key: key);
+class PlayerControls extends StatelessWidget {
+  const PlayerControls({Key? key}) : super(key: key);
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return const Column(
-//       children: [ProgressSlider(), SizedBox(height: 20), ControlButtons()],
-//     );
-//   }
-// }
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      children: [ProgressSlider(), SizedBox(height: 20), ControlButtons()],
+    );
+  }
+}

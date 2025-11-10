@@ -1,7 +1,7 @@
 import 'dart:io';
 
 class Song {
-  final String? id;
+  final String id;
   final String songName;
   final String author;
   final int totalListens;
@@ -22,7 +22,7 @@ class Song {
   final List<String> categoryIds;
 
   Song({
-    this.id,
+    required this.id,
     required this.songName,
     required this.author,
     required this.totalListens,
