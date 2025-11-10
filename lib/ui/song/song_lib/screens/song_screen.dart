@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/services/local_notifi.dart';
 import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/services/auth_service.dart';
 import 'package:symphony_music_app/services/favorites_service.dart';
@@ -59,19 +60,21 @@ class _SongScreenState extends State<SongScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    //test yeu thich
     print('_toggleFavorite called. _testUser=$_testUser');
-    print('Bấm yêu thích');
     if (_testUser == null) return;
 
     try {
       if (_isFavorite) {
+        // XÓA KHỎI YÊU THÍCH
         await _favoritesService.removeFavorite(_testUser!.id, widget.song.id);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Đã xóa khỏi danh sách yêu thích')),
         );
       } else {
         await _favoritesService.addFavorite(_testUser!.id, widget.song.id);
+        //thong boa cuc bo
+        await NotificationService.showFavoriteAddedNotification(widget.song);
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Đã thêm vào danh sách yêu thích')),
         );
@@ -79,10 +82,10 @@ class _SongScreenState extends State<SongScreen> {
 
       setState(() => _isFavorite = !_isFavorite);
     } catch (e) {
-      print(" Lỗi khi thao tác yêu thích: $e");
+      print("Lỗi khi thao tác yêu thích: $e");
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Lỗi khi thao tác yêu thích: $e')));
+      ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
     }
   }
 
