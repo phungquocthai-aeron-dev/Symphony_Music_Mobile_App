@@ -67,17 +67,10 @@ class _SongScreenState extends State<SongScreen> {
       if (_isFavorite) {
         // XÓA KHỎI YÊU THÍCH
         await _favoritesService.removeFavorite(_testUser!.id, widget.song.id);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã xóa khỏi danh sách yêu thích')),
-        );
       } else {
         await _favoritesService.addFavorite(_testUser!.id, widget.song.id);
         //thong boa cuc bo
         await NotificationService.showFavoriteAddedNotification(widget.song);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã thêm vào danh sách yêu thích')),
-        );
       }
 
       setState(() => _isFavorite = !_isFavorite);
