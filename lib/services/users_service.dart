@@ -3,6 +3,8 @@ import 'package:pocketbase/pocketbase.dart';
 import '../models/user.dart';
 import '../utils/pocketbase_client.dart';
 
+import 'package:symphony_music_app/services/local_notifi.dart';
+
 class UsersService {
   String _getFileUrl(PocketBase pb, RecordModel record, String fieldName) {
     final fileName = record.getStringValue(fieldName);
@@ -13,9 +15,7 @@ class UsersService {
   Future<List<User>> fetchUsers() async {
     try {
       final pb = await getPocketbaseInstance();
-      final records = await pb
-          .collection('users')
-          .getList(); // lấy tất cả records
+      final records = await pb.collection('users').getList();
       return records.items.map((record) {
         return User.fromJson(
           record.toJson()
@@ -85,17 +85,25 @@ class UsersService {
         );
       }
 
+      final body = {
+        'fullname': user.fullname,
+        'phone': user.phone,
+        'gender': user.gender,
+        'dob': user.dob.toIso8601String(),
+      };
+
       final record = await pb
           .collection('users')
-          .update(user.id!, body: user.toJson(), files: files);
+          .update(user.id!, body: body, files: files);
 
       return user.copyWith(
         avatarUrl: user.avatarFile != null
             ? _getFileUrl(pb, record, 'avatar')
             : user.avatarUrl,
       );
-    } catch (error) {
-      print('Error updating user: $error');
+    } catch (error, stack) {
+      print('❌ Error updating user: $error');
+      print('Stacktrace: $stack');
       return null;
     }
   }
