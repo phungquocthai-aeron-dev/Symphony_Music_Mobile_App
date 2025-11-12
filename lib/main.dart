@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/categories_manager.dart';
 import 'package:symphony_music_app/managers/favorites_manager.dart';
 import 'package:symphony_music_app/managers/follows_manager.dart';
@@ -46,6 +47,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FollowManager()),
         ChangeNotifierProvider(create: (_) => UsersManager()),
         ChangeNotifierProvider(create: (_) => CategoriesManager()),
+        ChangeNotifierProvider(create: (_) => AuthManager()),
       ],
 
       child: MaterialApp.router(
