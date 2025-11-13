@@ -60,20 +60,37 @@ class _SongScreenState extends State<SongScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    print('_toggleFavorite called. _testUser=$_testUser');
-    if (_testUser == null) return;
+    if (_testUser == null ||
+        Provider.of<MusicPlayerProvider>(context, listen: false).currentSong ==
+            null)
+      return;
+
+    // Lấy bài hát hiện tại từ MusicPlayerProvider
+    final currentSong = Provider.of<MusicPlayerProvider>(
+      context,
+      listen: false,
+    ).currentSong!;
 
     try {
-      if (_isFavorite) {
-        // XÓA KHỎI YÊU THÍCH
-        await _favoritesService.removeFavorite(_testUser!.id, widget.song.id);
+      // Kiểm tra xem bài hát hiện tại có phải đã yêu thích chưa
+      final favorites = await _favoritesService.fetchFavoritesByUser(
+        _testUser!.id,
+      );
+      bool isFav = favorites.any((f) => f.songId == currentSong.id);
+
+      if (isFav) {
+        // Xóa khỏi yêu thích
+        await _favoritesService.removeFavorite(_testUser!.id, currentSong.id);
       } else {
-        await _favoritesService.addFavorite(_testUser!.id, widget.song.id);
-        //thong boa cuc bo
-        await NotificationService.showFavoriteAddedNotification(widget.song);
+        // Thêm vào yêu thích
+        await _favoritesService.addFavorite(_testUser!.id, currentSong.id);
+        await NotificationService.showFavoriteAddedNotification(currentSong);
       }
 
-      setState(() => _isFavorite = !_isFavorite);
+      // Cập nhật cờ _isFavorite dựa theo hành động vừa thực hiện
+      setState(() {
+        _isFavorite = !isFav;
+      });
     } catch (e) {
       print("Lỗi khi thao tác yêu thích: $e");
       ScaffoldMessenger.of(
@@ -161,7 +178,22 @@ class _SongScreenState extends State<SongScreen> {
                           selector: (_, provider) =>
                               provider.currentSong ?? widget.song,
                           builder: (_, current, __) {
+                            if (_testUser != null) {
+                              _favoritesService
+                                  .fetchFavoritesByUser(_testUser!.id)
+                                  .then((favs) {
+                                    bool isFav = favs.any(
+                                      (f) => f.songId == current.id,
+                                    );
+                                    if (isFav != _isFavorite) {
+                                      setState(() {
+                                        _isFavorite = isFav;
+                                      });
+                                    }
+                                  });
+                            }
                             return SongInfo(
+                              key: ValueKey(current.id),
                               song: current,
                               isFavorite: _isFavorite,
                               onFavoriteToggle: _toggleFavorite,

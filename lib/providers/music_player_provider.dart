@@ -5,15 +5,18 @@ import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../models/song.dart';
 import 'dart:math';
 import '../managers/songs_manager.dart';
+import '../services/favorites_service.dart';
 
 enum PlayMode { normal, repeatOne, repeatAll, shuffle }
 
 class MusicPlayerProvider extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final SongsManager songsManger = SongsManager();
+  final _favoritesService = FavoritesService();
 
   Song? _currentSong;
   bool _isPlaying = false;
+  bool _isCurrentFavorite = false;
   Duration _currentPosition = Duration.zero;
   Duration _totalDuration = Duration.zero;
   List<Song> _playlist = [];
@@ -117,6 +120,7 @@ class MusicPlayerProvider extends ChangeNotifier {
       _currentSong = song;
 
       await _playCurrentSong();
+      await _checkFavoriteStatus();
       notifyListeners();
     } catch (e) {
       print('Error playing song: $e');
@@ -163,6 +167,20 @@ class MusicPlayerProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> toggleFavorite() async {
+    if (_userId == null || _currentSong == null) return;
+
+    if (_isCurrentFavorite) {
+      await _favoritesService.removeFavorite(_userId!, _currentSong!.id);
+      _isCurrentFavorite = false;
+    } else {
+      await _favoritesService.addFavorite(_userId!, _currentSong!.id);
+      _isCurrentFavorite = true;
+    }
+
+    notifyListeners();
+  }
+
   Future<void> removeFavorite(String userId, String songId) async {
     final pb = await getPocketbaseInstance();
     final records = await pb
@@ -189,6 +207,7 @@ class MusicPlayerProvider extends ChangeNotifier {
     }
 
     _currentSong = _playlist[_currentIndex];
+    await _checkFavoriteStatus();
     notifyListeners();
     await _playCurrentSong();
   }
@@ -200,6 +219,7 @@ class MusicPlayerProvider extends ChangeNotifier {
         ? _playlist.length - 1
         : _currentIndex - 1;
     _currentSong = _playlist[_currentIndex];
+    await _checkFavoriteStatus();
     notifyListeners();
     await _playCurrentSong();
   }
@@ -243,5 +263,24 @@ class MusicPlayerProvider extends ChangeNotifier {
     return _playMode == PlayMode.normal ? Colors.white : Colors.blueAccent;
   }
 
+  void setUser(String userId) {
+    _userId = userId;
+  }
+
   findBySingerId(List<String> singerIds) {}
+  bool get isCurrentFavorite => _isCurrentFavorite;
+
+  get _userId => null;
+
+  set _userId(String _userId) {}
+  Future<void> _checkFavoriteStatus() async {
+    if (_userId == null || _currentSong == null) {
+      _isCurrentFavorite = false;
+      return;
+    }
+
+    final favorites = await _favoritesService.fetchFavoritesByUser(_userId!);
+    _isCurrentFavorite = favorites.any((fav) => fav.songId == _currentSong!.id);
+    notifyListeners();
+  }
 }
