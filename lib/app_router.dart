@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/models/playlist.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
+import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
 import 'package:symphony_music_app/ui/search_home_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
 import 'package:symphony_music_app/ui/song/song.dart';
@@ -34,7 +36,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/library',
           name: 'library',
-          builder: (context, state) => LibraryScreen(),
+          builder: (context, state) => PlaylistsScreen(),
         ),
         GoRoute(
           path: '/favorite',

@@ -41,7 +41,7 @@ class PlaylistsManager with ChangeNotifier {
     }
   }
 
-  Playlist? findById(int id) {
+  Playlist? findById(String id) {
     try {
       return _playlists.firstWhere((p) => p.id == id);
     } catch (e) {

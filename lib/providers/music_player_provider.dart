@@ -124,14 +124,20 @@ class MusicPlayerProvider extends ChangeNotifier {
   }
 
   Future<void> _playCurrentSong() async {
-    print('Đang phát URL: ${_currentSong!.songFileUrl}');
-
     if (_isLoading) return;
     _isLoading = true;
 
     try {
       if (_currentSong != null && _currentSong!.songFileUrl.isNotEmpty) {
         String audioUrl = _currentSong!.songFileUrl;
+
+        if (!audioUrl.startsWith("http")) {
+          final pb = await getPocketbaseInstance();
+          audioUrl =
+              "${pb.baseUrl}/api/files/songs/${_currentSong!.id}/${_currentSong!.songFileUrl}";
+        }
+
+        print('🔊 Đang phát URL: $audioUrl');
 
         await _audioPlayer.stop();
         await _audioPlayer.play(UrlSource(audioUrl));

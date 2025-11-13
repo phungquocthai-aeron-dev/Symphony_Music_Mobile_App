@@ -195,4 +195,45 @@ class SongsService {
       return false;
     }
   }
+
+  Future<List<Song>> fetchSongsByIds(List<String> ids) async {
+    final List<Song> songs = [];
+    if (ids.isEmpty) return songs;
+
+    try {
+      final pb = await getPocketbaseInstance();
+      final baseUrl = pb.baseUrl;
+
+      for (final id in ids) {
+        final record = await pb.collection('songs').getOne(id);
+
+        // ✅ Lấy tên file
+        final songFile = record.getStringValue('song_file');
+        final songImg = record.getStringValue('song_img');
+        final lrcFile = record.getStringValue('lrc_file');
+        final lyricFile = record.getStringValue('lyric_file');
+
+        String buildFileUrl(String? fileName) {
+          if (fileName == null || fileName.isEmpty) return '';
+          if (fileName.startsWith('http')) return fileName;
+          return "$baseUrl/api/files/songs/$id/$fileName";
+        }
+
+        songs.add(
+          Song.fromJson({
+            ...record.toJson(),
+            'song_file': buildFileUrl(songFile),
+            'song_img': buildFileUrl(songImg),
+            'lrc_file': buildFileUrl(lrcFile),
+            'lyric_file': buildFileUrl(lyricFile),
+          }),
+        );
+      }
+
+      return songs;
+    } catch (e) {
+      print('Error fetching songs by ids: $e');
+      return songs;
+    }
+  }
 }

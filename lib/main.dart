@@ -11,6 +11,7 @@ import 'package:symphony_music_app/managers/playlists_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/managers/users_manager.dart';
+import 'package:symphony_music_app/providers/playlist_song_provider.dart';
 import 'providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/theme.dart';
 // import 'services/audio_service.dart';
@@ -77,6 +78,7 @@ class MyApp extends StatelessWidget {
         //       PlaybackProgressProvider(context.read<AudioService>()),
         // ),
         ChangeNotifierProvider(create: (_) => MusicPlayerProvider()),
+        ChangeNotifierProvider(create: (_) => PlaylistsProvider()),
         ChangeNotifierProvider(create: (_) => SongsManager()),
         ChangeNotifierProvider(create: (_) => SingersManager()),
         ChangeNotifierProvider(create: (_) => AlbumsManager()),

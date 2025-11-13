@@ -36,11 +36,9 @@ class _ProfileSettingState extends State<ProfileSetting> {
   }
 
   Future<void> _initUser() async {
-    // ✅ Nếu có user được truyền vào, dùng luôn
     if (widget.user != null) {
       _setUser(widget.user!);
     } else {
-      // ✅ Nếu không, fallback sang user đầu tiên (đang đăng nhập)
       final user = await _authService.getFirstUser();
       if (user != null) _setUser(user);
     }
@@ -89,18 +87,9 @@ class _ProfileSettingState extends State<ProfileSetting> {
 
     if (result != null) {
       await NotificationService.showProfileUpdatedNotification();
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Cập nhật thành công!')));
-
       if (mounted) {
         Navigator.pop(context, result);
       }
-    } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Cập nhật thất bại!')));
     }
   }
 

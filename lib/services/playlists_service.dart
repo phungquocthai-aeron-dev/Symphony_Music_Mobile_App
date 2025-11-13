@@ -1,3 +1,5 @@
+import 'package:symphony_music_app/services/songs_service.dart';
+
 import '../models/playlist.dart';
 import '../utils/pocketbase_client.dart';
 
@@ -54,5 +56,14 @@ class PlaylistsService {
       print('Error deleting playlist: $error');
       return false;
     }
+  }
+
+  Future<List<Playlist>> fetchPlaylistsWithSongs() async {
+    final playlists = await fetchPlaylists();
+    for (var playlist in playlists) {
+      final songs = await SongsService().fetchSongsByIds(playlist.songIds);
+      playlist.songs = songs;
+    }
+    return playlists;
   }
 }

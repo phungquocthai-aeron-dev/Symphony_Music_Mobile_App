@@ -123,11 +123,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                           if (updatedUser != null && mounted) {
                             setState(() => _currentUser = updatedUser);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Đã cập nhật hồ sơ'),
-                              ),
-                            );
                           }
                         },
                         child: const Text('Chỉnh sửa'),

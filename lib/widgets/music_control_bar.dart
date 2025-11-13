@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/models/playlist.dart';
 import 'package:symphony_music_app/models/song.dart';
+import 'package:symphony_music_app/providers/playlist_song_provider.dart';
+import 'package:symphony_music_app/services/auth_service.dart';
+import 'package:symphony_music_app/services/favorites_service.dart';
+import 'package:symphony_music_app/services/local_notifi.dart';
 import '../providers/music_player_provider.dart';
 import '../managers/singers_manager.dart';
 
@@ -189,7 +194,10 @@ class _ControlButtons extends StatelessWidget {
     );
   }
 
-  void _showAddOptions(BuildContext context, Song song) {
+  void _showAddOptions(BuildContext context, Song song) async {
+    final authService = AuthService();
+    final favoritesService = FavoritesService();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.darkGreyColor,
@@ -211,9 +219,55 @@ class _ControlButtons extends StatelessWidget {
                   'Thêm vào yêu thích',
                   style: TextStyle(color: Colors.white),
                 ),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
-                  print('Đã thêm "${song.songName}" vào yêu thích');
+
+                  // Lấy user test hoặc hiện tại
+                  final user = await authService.getFirstUser();
+                  if (user == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text("Không tìm thấy user để thêm yêu thích."),
+                        backgroundColor: Colors.redAccent,
+                      ),
+                    );
+                    return;
+                  }
+
+                  try {
+                    final favorites = await favoritesService
+                        .fetchFavoritesByUser(user.id);
+                    final isFav = favorites.any((f) => f.songId == song.id);
+
+                    if (isFav) {
+                      // Đã có trong yêu thích -> thông báo
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Bài hát đã có trong yêu thích."),
+                          backgroundColor: Colors.redAccent,
+                        ),
+                      );
+                    } else {
+                      await favoritesService.addFavorite(user.id, song.id!);
+                      await NotificationService.showFavoriteAddedNotification(
+                        song,
+                      );
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Đã thêm bài hát vào yêu thích."),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("Lỗi khi thêm yêu thích: $e"),
+                        backgroundColor: Colors.redAccent,
+                      ),
+                    );
+                  }
                 },
               ),
               const Divider(color: Colors.grey),
@@ -238,39 +292,106 @@ class _ControlButtons extends StatelessWidget {
     );
   }
 
-  void _showPlaylistSelector(BuildContext context, Song song) {
-    final playlists = [
-      'Chill',
-      'Lofi',
-      'Remix',
-      'Buổi tối',
-      'Tập Gym siêu cháy',
-    ];
+  void _showPlaylistSelector(BuildContext context, Song song) async {
+    final playlistsProvider = context.read<PlaylistsProvider>();
+    final playlists = playlistsProvider.items;
 
-    showModalBottomSheet(
+    final selectedPlaylist = await showModalBottomSheet<Playlist>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.darkGreyColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (context) {
-        return ListView.builder(
-          shrinkWrap: true,
-          itemCount: playlists.length,
-          itemBuilder: (context, index) {
-            final name = playlists[index];
-            return ListTile(
-              leading: const Icon(Icons.queue_music, color: Colors.white),
-              title: Text(name, style: const TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                print('Đã thêm "${song.songName}" vào playlist "$name"');
-              },
-            );
-          },
+        return SizedBox(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      "Chọn playlist",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(color: Colors.white24),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: playlists.length,
+                  itemBuilder: (context, index) {
+                    final playlist = playlists[index];
+                    return Card(
+                      color: Colors.grey[900],
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.queue_music,
+                          color: Colors.greenAccent,
+                        ),
+                        title: Text(
+                          playlist.playlistName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Colors.white70,
+                          size: 16,
+                        ),
+                        onTap: () => Navigator.pop(context, playlist),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
+
+    if (selectedPlaylist != null) {
+      final success = await playlistsProvider.addSongToPlaylist(
+        selectedPlaylist,
+        song,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? "Đã thêm bài hát vào playlist."
+                : "Bài hát đã có trong playlist.",
+          ),
+          backgroundColor: success ? Colors.green : Colors.redAccent,
+        ),
+      );
+    }
   }
 }
 

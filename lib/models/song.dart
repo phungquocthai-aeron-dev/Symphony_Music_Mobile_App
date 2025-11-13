@@ -122,4 +122,9 @@ class Song {
         lyricFile != null ||
         lyricFileUrl.isNotEmpty;
   }
+
+  String get fullSongUrl {
+    if (songFileUrl.isEmpty) return '';
+    return 'https://YOUR_POCKETBASE_URL/api/files/songs/$id/$songFileUrl';
+  }
 }
