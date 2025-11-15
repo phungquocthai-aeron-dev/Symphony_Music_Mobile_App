@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../ui/home.dart';
-import '../ui/search_home_screen.dart';
+import '../ui/search/search_home_screen.dart';
 import '../ui/library.dart';
 import '../ui/favorite.dart';
 

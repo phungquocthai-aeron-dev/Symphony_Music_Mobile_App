@@ -7,7 +7,8 @@ import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
-import 'package:symphony_music_app/ui/search_home_screen.dart';
+import 'package:symphony_music_app/ui/search/search_home_screen.dart';
+import 'package:symphony_music_app/ui/search/search_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
 import 'package:symphony_music_app/ui/song/song.dart';
 import 'package:symphony_music_app/ui/main_layout.dart';
@@ -80,6 +81,13 @@ final GoRouter appRouter = GoRouter(
           name: 'search_home',
           builder: (context, state) => SearchHomeScreen(),
         ),
+
+        GoRoute(
+          path: '/search_screen',
+          name: 'search_screen',
+          builder: (context, state) => SearchScreen(),
+        ),
+
         GoRoute(
           path: '/library',
           name: 'library',
