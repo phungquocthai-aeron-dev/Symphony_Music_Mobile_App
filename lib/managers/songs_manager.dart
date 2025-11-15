@@ -74,10 +74,37 @@ class SongsManager with ChangeNotifier {
     }).toList();
   }
 
+  List<Song> getActiveSongs() {
+    return _songs.where((s) => s.isActive).toList();
+  }
+
   List<Song> getTopSongs(int top) {
-    final sortedSongs = [..._songs];
+    final sortedSongs = getActiveSongs();
     sortedSongs.sort((a, b) => b.totalListens.compareTo(a.totalListens));
     return sortedSongs.take(top).toList();
+  }
+
+  // Lấy cái bài hát mới nhất
+  List<Song> getNewSongs(int quantity) {
+    final sortedSongs = [..._songs];
+    sortedSongs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return sortedSongs.take(quantity).toList();
+  }
+
+  // Tìm kiếm bài hát theo tên hoặc ca sĩ
+  List<Song> filterSongsByNameOrSinger(String keyword) {
+    final songFilters = getActiveSongs();
+
+    if (keyword.isEmpty) return songFilters;
+    final lower = keyword.toLowerCase().trim();
+
+    return songFilters
+        .where(
+          (s) =>
+              s.songName.toLowerCase().contains(lower) ||
+              s.author.toLowerCase().contains(lower),
+        )
+        .toList();
   }
 
   List<Song> fetchFavoriteSongs(String userId) {
