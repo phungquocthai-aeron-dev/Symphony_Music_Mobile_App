@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/models/song.dart';
-import '../widgets/custom_app_bar.dart';
 import '../widgets/bottom_navigation_bar.dart';
 import '../widgets/music_control_bar.dart';
 
@@ -40,10 +39,7 @@ class _MainLayoutState extends State<MainLayout> {
       body: Stack(
         children: [
           // Nội dung
-          Positioned.fill(top: 100, child: widget.child),
-
-          // AppBar
-          Positioned(top: 0, left: 0, right: 0, child: CustomAppBar()),
+          Positioned.fill(child: widget.child),
 
           // Thanh điều khiển nhạc
           Positioned(

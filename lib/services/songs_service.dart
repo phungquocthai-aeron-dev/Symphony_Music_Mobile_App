@@ -128,6 +128,19 @@ class SongsService {
     }
   }
 
+  Future<bool> updateActive(String id, bool active) async {
+    try {
+      final pb = await getPocketbaseInstance();
+
+      await pb.collection('songs').update(id, body: {"is_active": active});
+
+      return true;
+    } catch (error) {
+      print('Error updating active status: $error');
+      return false;
+    }
+  }
+
   Future<Song?> updateSong(Song song) async {
     try {
       final pb = await getPocketbaseInstance();

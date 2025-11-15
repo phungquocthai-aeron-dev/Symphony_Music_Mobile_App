@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/library.dart';
@@ -7,8 +8,10 @@ import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/search_home_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
+import 'package:symphony_music_app/ui/song/edit_song_screen.dart';
 import 'package:symphony_music_app/ui/song/song.dart';
 import 'package:symphony_music_app/ui/main_layout.dart';
+import 'package:symphony_music_app/ui/song/user_songs_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/home',
@@ -56,6 +59,28 @@ final GoRouter appRouter = GoRouter(
             return SingerDetailScreen(singerId: id);
           },
         ),
+        GoRoute(
+          path: '/my-songs',
+          name: 'my_songs',
+          builder: (context, state) => UserSongsScreen(),
+        ),
+        GoRoute(
+          path: '/my-songs/new',
+          name: 'song_new',
+          builder: (context, state) => EditSongScreen(),
+        ),
+        GoRoute(
+          path: '/my-songs/edit/:id',
+          name: 'song_edit',
+          builder: (context, state) {
+            final songId = state.pathParameters['id']!; // giữ String
+            final song = context.read<SongsManager>().findById(
+              songId,
+            ); // findById nhận String
+            return EditSongScreen(song: song);
+          },
+        ),
+
         // GoRoute(
         //   path: '/song/:id',
         //   name: 'song',

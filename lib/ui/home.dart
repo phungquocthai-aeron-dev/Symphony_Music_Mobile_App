@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/widgets/app_drawer.dart';
+import 'package:symphony_music_app/widgets/custom_app_bar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,13 +19,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // fetch dữ liệu từ PocketBase thông qua SongsManager
     _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Groovy'),
+      drawer: const AppDrawer(),
       body: FutureBuilder(
         future: _fetchSongsFuture,
         builder: (ctx, snapshot) {
@@ -40,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// =================== Nội dung chính sau khi load xong ===================
 class SongListBody extends StatelessWidget {
   const SongListBody({super.key});
 
@@ -86,7 +88,6 @@ class SongListBody extends StatelessWidget {
     );
   }
 
-  // ---------------- DANH SÁCH BÀI HÁT DẠNG NGANG ----------------
   Widget _buildHorizontalSongList(
     BuildContext context,
     List songs,
@@ -152,7 +153,6 @@ class SongListBody extends StatelessWidget {
     );
   }
 
-  // ---------------- DANH SÁCH BÀI HÁT CỦA NGƯỜI DÙNG ----------------
   Widget _buildUserSongsSection(
     BuildContext context,
     MusicPlayerProvider musicProvider,
@@ -237,7 +237,6 @@ class SongListBody extends StatelessWidget {
   }
 }
 
-// =================== BANNER SLIDER ===================
 class BannerSlider extends StatefulWidget {
   const BannerSlider({super.key});
 

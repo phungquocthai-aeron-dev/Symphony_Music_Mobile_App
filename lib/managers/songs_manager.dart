@@ -34,6 +34,19 @@ class SongsManager with ChangeNotifier {
     }
   }
 
+  Future<bool> updateActive(String id, bool active) async {
+    final success = await _songsService.updateActive(id, active);
+    if (success) {
+      final index = _songs.indexWhere((s) => s.id == id);
+      if (index >= 0) {
+        // Cập nhật trạng thái active trong list
+        _songs[index] = _songs[index].copyWith(isActive: active);
+        notifyListeners();
+      }
+    }
+    return success;
+  }
+
   Future<void> deleteSong(String id) async {
     final index = _songs.indexWhere((s) => s.id == id);
     if (index >= 0 && await _songsService.deleteSong(id)) {
@@ -42,7 +55,7 @@ class SongsManager with ChangeNotifier {
     }
   }
 
-  Song? findById(int id) {
+  Song? findById(String id) {
     try {
       return _songs.firstWhere((song) => song.id == id);
     } catch (e) {

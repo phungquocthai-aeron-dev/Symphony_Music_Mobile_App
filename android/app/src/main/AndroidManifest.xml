@@ -2,7 +2,7 @@
     <application
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
-        android:label="ct484_project"
+        android:label="Groovy"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
