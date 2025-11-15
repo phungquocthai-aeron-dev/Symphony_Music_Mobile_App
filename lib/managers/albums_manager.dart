@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:symphony_music_app/managers/songs_manager.dart';
 import '../../models/album.dart';
 import '../services/albums_service.dart';
 
@@ -58,5 +59,59 @@ class AlbumsManager with ChangeNotifier {
     return _albums.where((album) {
       return album.albumName.toLowerCase().contains(albumName.toLowerCase());
     }).toList();
+  }
+
+  // Tìm album đã kích hoạt theo tên
+  List<Album> findAlbumsByNameActive(String albumName) {
+    final lowerName = albumName.toLowerCase().trim();
+    return _albums.where((album) {
+      return album.albumName.toLowerCase().contains(lowerName) &&
+          album.isActive == true;
+    }).toList();
+  }
+
+  /// Lấy album nổi bật theo tổng lượt nghe của các bài hát trong album
+  List<Album> getTopAlbumsByListens({
+    required SongsManager songsManager,
+    int? quantity,
+  }) {
+    // Lọc album active và tạo Map tra cứu nhanh theo ID
+    final activeAlbums = _albums.where((a) => a.isActive).toList();
+    final albumMap = {for (final album in activeAlbums) album.id: album};
+
+    // Tạo Map tra cứu bài hát theo ID
+    final songMap = {
+      for (final song in songsManager.songs.where((s) => s.isActive))
+        song.id: song,
+    };
+
+    // Tính tổng lượt nghe cho từng albumId
+    final Map<String, int> albumListenCount = {};
+    for (final album in activeAlbums) {
+      if (album.id == null) continue;
+
+      int totalListens = 0;
+      for (final songId in album.songIds) {
+        final song = songMap[songId];
+        if (song != null && song.isActive) {
+          totalListens += song.totalListens;
+        }
+      }
+
+      if (totalListens > 0) {
+        albumListenCount[album.id!] = totalListens;
+      }
+    }
+
+    // Sắp xếp giảm dần theo lượt nghe
+    final sortedEntries = albumListenCount.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    // Lấy top N
+    final limit = quantity ?? sortedEntries.length;
+    final topAlbumIds = sortedEntries.take(limit).map((e) => e.key).toList();
+
+    // Trả về danh sách Album
+    return topAlbumIds.map((id) => albumMap[id]!).toList();
   }
 }
