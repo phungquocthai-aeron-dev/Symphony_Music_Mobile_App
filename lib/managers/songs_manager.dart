@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../../models/song.dart';
 import '../services/songs_service.dart';
 
@@ -61,6 +62,23 @@ class SongsManager with ChangeNotifier {
     } catch (e) {
       return null;
     }
+  }
+
+  Future<List<Song>> findSongsByOwnerSinger() async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record?.id;
+
+    if (userId == null) return [];
+
+    final singerRecord = await pb
+        .collection('singers')
+        .getFirstListItem('userId="$userId"');
+
+    final singerId = singerRecord.id;
+
+    return _songs.where((song) {
+      return song.singerIds.contains(singerId);
+    }).toList();
   }
 
   List<Song> findSongsByIds(List<int> songIds) {

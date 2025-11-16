@@ -35,7 +35,7 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Your Songs'),
+        title: const Text('Bài hát của bạn'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

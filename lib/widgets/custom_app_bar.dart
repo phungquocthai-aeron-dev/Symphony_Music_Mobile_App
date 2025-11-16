@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:symphony_music_app/core/constants.dart';
+import 'package:provider/provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -11,11 +12,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
+
     return Container(
       height: preferredSize.height,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primaryColor, AppColors.blackColor],
+          colors: [theme.primaryColor, theme.blackColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -27,9 +30,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             children: [
               Builder(
                 builder: (context) => GestureDetector(
-                  onTap: () {
-                    Scaffold.of(context).openDrawer();
-                  },
+                  onTap: () => Scaffold.of(context).openDrawer(),
                   child: CircleAvatar(
                     radius: 17,
                     backgroundImage: const AssetImage(
@@ -44,8 +45,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: theme.textPrimary,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),

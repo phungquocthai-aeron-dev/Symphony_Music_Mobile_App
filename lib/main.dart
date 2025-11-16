@@ -8,9 +8,8 @@ import 'package:symphony_music_app/managers/playlists_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/managers/users_manager.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'providers/music_player_provider.dart';
-import 'package:symphony_music_app/core/theme.dart';
-// import 'services/audio_service.dart';
 import 'app_router.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -18,7 +17,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
 
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -28,15 +32,6 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Provider(create: (_) => AudioService()),
-        // ChangeNotifierProvider(
-        //   create: (context) =>
-        //       PlaybackOptionsProvider(context.read<AudioService>()),
-        // ),
-        // ChangeNotifierProvider(
-        //   create: (context) =>
-        //       PlaybackProgressProvider(context.read<AudioService>()),
-        // ),
         ChangeNotifierProvider(create: (_) => MusicPlayerProvider()),
         ChangeNotifierProvider(create: (_) => SongsManager()),
         ChangeNotifierProvider(create: (_) => SingersManager()),
@@ -47,13 +42,31 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => UsersManager()),
         ChangeNotifierProvider(create: (_) => CategoriesManager()),
       ],
-
-      child: MaterialApp.router(
-        title: 'Symphony',
-        theme: AppTheme.darkTheme,
-        debugShowCheckedModeBanner: false,
-
-        routerConfig: appRouter,
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, child) {
+          return MaterialApp.router(
+            title: 'Groovy',
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              primaryColor: themeProvider.primaryColor,
+              brightness: themeProvider.isDarkMode
+                  ? Brightness.dark
+                  : Brightness.light,
+              scaffoldBackgroundColor: themeProvider.isDarkMode
+                  ? Colors.black
+                  : Colors.white,
+              appBarTheme: AppBarTheme(
+                backgroundColor: themeProvider.primaryColor,
+              ),
+              textTheme: TextTheme(
+                bodyMedium: TextStyle(
+                  color: themeProvider.isDarkMode ? Colors.white : Colors.black,
+                ),
+              ),
+            ),
+            routerConfig: appRouter,
+          );
+        },
       ),
     );
   }

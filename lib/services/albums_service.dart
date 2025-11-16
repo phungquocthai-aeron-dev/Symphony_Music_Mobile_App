@@ -131,4 +131,17 @@ class AlbumsService {
       return false;
     }
   }
+
+  Future<bool> updateActive(String id, bool active) async {
+    try {
+      final pb = await getPocketbaseInstance();
+
+      await pb.collection('albums').update(id, body: {"is_active": active});
+
+      return true;
+    } catch (error) {
+      print('Error updating album active status: $error');
+      return false;
+    }
+  }
 }

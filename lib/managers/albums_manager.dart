@@ -59,4 +59,16 @@ class AlbumsManager with ChangeNotifier {
       return album.albumName.toLowerCase().contains(albumName.toLowerCase());
     }).toList();
   }
+
+  Future<bool> updateActive(String id, bool active) async {
+    final success = await _albumsService.updateActive(id, active);
+    if (success) {
+      final index = _albums.indexWhere((a) => a.id == id);
+      if (index >= 0) {
+        _albums[index] = _albums[index].copyWith(isActive: active);
+        notifyListeners();
+      }
+    }
+    return success;
+  }
 }

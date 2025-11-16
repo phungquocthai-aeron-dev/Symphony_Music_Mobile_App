@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/categories_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import '../../models/song.dart';
 import 'package:image_picker/image_picker.dart';
@@ -35,6 +37,15 @@ class _EditSongScreenState extends State<EditSongScreen> {
   void initState() {
     super.initState();
     _editedSong = widget.song;
+
+    final singersManager = Provider.of<SingersManager>(context, listen: false);
+    final categoriesManager = Provider.of<CategoriesManager>(
+      context,
+      listen: false,
+    );
+
+    singersManager.fetchSingers();
+    categoriesManager.fetchCategories();
   }
 
   Future<void> _save() async {
@@ -56,7 +67,9 @@ class _EditSongScreenState extends State<EditSongScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editedSong.id == null ? 'Add Song' : 'Edit Song'),
+        title: Text(
+          _editedSong.id == null ? 'Thêm bài hát mới' : 'Cập nhật bài hát',
+        ),
         actions: [IconButton(icon: const Icon(Icons.save), onPressed: _save)],
       ),
       body: Padding(
@@ -66,15 +79,19 @@ class _EditSongScreenState extends State<EditSongScreen> {
           child: ListView(
             children: [
               _buildTextField(
-                label: 'Song Name',
+                label: 'Tên bài hát',
                 initial: _editedSong.songName,
                 onSaved: (v) => _editedSong = _editedSong.copyWith(songName: v),
               ),
               _buildTextField(
-                label: 'Author',
+                label: 'Tác giả',
                 initial: _editedSong.author,
                 onSaved: (v) => _editedSong = _editedSong.copyWith(author: v),
               ),
+              const SizedBox(height: 16),
+              _buildSingerSelector(),
+              const SizedBox(height: 16),
+              _buildCategorySelector(),
               const SizedBox(height: 16),
               _buildImagePicker(),
               const SizedBox(height: 16),
@@ -83,6 +100,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
               _buildLrcPicker(),
               const SizedBox(height: 16),
               _buildLyricPicker(),
+              const SizedBox(height: 100),
             ],
           ),
         ),
@@ -108,7 +126,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text("Song Image"),
+        const Text("Ảnh bìa"),
         const SizedBox(height: 8),
         Container(
           width: 150,
@@ -132,7 +150,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
         const SizedBox(height: 8),
         TextButton.icon(
           icon: const Icon(Icons.upload_file),
-          label: const Text("Choose Image"),
+          label: const Text("Chọn ảnh"),
           onPressed: () async {
             final picker = ImagePicker();
             final result = await picker.pickImage(source: ImageSource.gallery);
@@ -148,7 +166,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
 
   Widget _buildSongPicker() {
     return _filePicker(
-      label: "Pick Song File",
+      label: "Chọn tập tin bài hát (.mp3)",
       current: _editedSong.songFile,
       url: _editedSong.songFileUrl,
       onPicked: (file) {
@@ -161,7 +179,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
 
   Widget _buildLrcPicker() {
     return _filePicker(
-      label: "Pick LRC File",
+      label: "Chọn file LRC (.lrc)",
       current: _editedSong.lrcFile,
       url: _editedSong.lrcFileUrl,
       onPicked: (file) {
@@ -174,7 +192,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
 
   Widget _buildLyricPicker() {
     return _filePicker(
-      label: "Pick Lyric File",
+      label: "Chọn tập tin lời bài hát (.txt)",
       current: _editedSong.lyricFile,
       url: _editedSong.lyricFileUrl,
       onPicked: (file) {
@@ -199,12 +217,12 @@ class _EditSongScreenState extends State<EditSongScreen> {
         Row(
           children: [
             current == null && url.isEmpty
-                ? const Text("No file selected")
-                : const Text("File selected ✔"),
+                ? const Text("Chưa chọn tập tin nào")
+                : const Text("Đã chọn tập tin"),
             const Spacer(),
             TextButton.icon(
               icon: const Icon(Icons.upload_file),
-              label: const Text("Choose"),
+              label: const Text("Chọn tập tin"),
               onPressed: () async {
                 final picker = ImagePicker();
                 final result = await picker.pickImage(
@@ -215,6 +233,70 @@ class _EditSongScreenState extends State<EditSongScreen> {
               },
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSingerSelector() {
+    final singers = Provider.of<SingersManager>(context).singers;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text("Chọn ca sĩ"),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: singers.map((singer) {
+            final isSelected = _editedSong.singerIds.contains(singer.id);
+            return FilterChip(
+              label: Text(singer.stageName),
+              selected: isSelected,
+              onSelected: (selected) {
+                setState(() {
+                  if (selected && singer.id != null) {
+                    _editedSong.singerIds.add(singer.id!);
+                  } else {
+                    _editedSong.singerIds.remove(singer.id);
+                  }
+                });
+              },
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategorySelector() {
+    final categories = Provider.of<CategoriesManager>(context).categories;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text("Chọn thể loại"),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: categories.map((cat) {
+            final isSelected = _editedSong.categoryIds.contains(cat.id);
+            return FilterChip(
+              label: Text(cat.categoryName),
+              selected: isSelected,
+              onSelected: (selected) {
+                setState(() {
+                  if (cat.id != null) {
+                    if (selected) {
+                      _editedSong.categoryIds.add(cat.id!);
+                    } else {
+                      _editedSong.categoryIds.remove(cat.id!);
+                    }
+                  }
+                });
+              },
+            );
+          }).toList(),
         ),
       ],
     );

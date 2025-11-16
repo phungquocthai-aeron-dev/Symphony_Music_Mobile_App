@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/core/constants.dart';
 import '../../providers/music_player_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../models/song.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -190,13 +190,14 @@ class _LyricScreenState extends State<LyricScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
     return Scaffold(
-      backgroundColor: AppColors.blackColor,
+      backgroundColor: theme.blackColor,
       appBar: AppBar(
         title: const Text("Lời bài hát"),
-        toolbarHeight: 40,
+        backgroundColor: theme.blackColor,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(Icons.arrow_back, color: theme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -205,11 +206,7 @@ class _LyricScreenState extends State<LyricScreen>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              AppColors.blackColor,
-              AppColors.darkGreyColor,
-              AppColors.blackColor,
-            ],
+            colors: [theme.blackColor, theme.darkGreyColor, theme.blackColor],
             stops: const [0.3, 0.5, 0.8],
           ),
         ),
@@ -225,11 +222,11 @@ class _LyricScreenState extends State<LyricScreen>
               VinylStackAction(controller: _controller),
               const SizedBox(height: 10),
               Text(
-                _currentSong!.songName,
-                style: const TextStyle(
+                _currentSong?.songName ?? '',
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textDarkThemeColor,
+                  color: theme.textPrimary,
                 ),
               ),
               Expanded(
@@ -254,6 +251,7 @@ class VinylStackAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
     return Selector<MusicPlayerProvider, bool>(
       selector: (_, provider) => provider.isPlaying,
       builder: (context, isPlaying, _) {
@@ -274,7 +272,6 @@ class VinylStackAction extends StatelessWidget {
                 width: 320,
               ),
             ),
-
             Positioned(
               child: RotationTransition(
                 turns: controller,
@@ -296,7 +293,7 @@ class VinylStackAction extends StatelessWidget {
                                       ? progress.cumulativeBytesLoaded /
                                             (progress.expectedTotalBytes ?? 1)
                                       : null,
-                                  color: Colors.white,
+                                  color: theme.primaryColor,
                                 ),
                               ),
                             );
@@ -305,11 +302,11 @@ class VinylStackAction extends StatelessWidget {
                             return Container(
                               width: 230,
                               height: 230,
-                              color: Colors.grey.shade800,
+                              color: theme.darkGreyColor,
                               alignment: Alignment.center,
-                              child: const Icon(
+                              child: Icon(
                                 Icons.music_note,
-                                color: Colors.white54,
+                                color: theme.textPrimary.withAlpha(150),
                                 size: 60,
                               ),
                             );
@@ -318,18 +315,17 @@ class VinylStackAction extends StatelessWidget {
                       : Container(
                           width: 230,
                           height: 230,
-                          color: Colors.grey.shade800,
+                          color: theme.darkGreyColor,
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.music_note,
-                            color: Colors.white54,
+                            color: theme.textPrimary.withAlpha(150),
                             size: 60,
                           ),
                         ),
                 ),
               ),
             ),
-
             Positioned(
               top: 0,
               right: 10,
@@ -362,11 +358,15 @@ class LyricsListAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
     if (lyrics.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Không có lời bài hát',
-          style: TextStyle(color: Colors.white54, fontSize: 16),
+          style: TextStyle(
+            color: theme.textPrimary.withAlpha(140),
+            fontSize: 16,
+          ),
         ),
       );
     }
@@ -385,8 +385,8 @@ class LyricsListAction extends StatelessWidget {
               duration: const Duration(milliseconds: 500),
               style: TextStyle(
                 color: isActive
-                    ? AppColors.primaryColor
-                    : AppColors.textPrimary.withAlpha(180),
+                    ? theme.primaryColor
+                    : theme.textPrimary.withAlpha(180),
                 fontSize: isActive ? 20 : 16,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               ),
