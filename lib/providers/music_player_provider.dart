@@ -171,10 +171,10 @@ class MusicPlayerProvider extends ChangeNotifier {
     if (_userId == null || _currentSong == null) return;
 
     if (_isCurrentFavorite) {
-      await _favoritesService.removeFavorite(_userId!, _currentSong!.id);
+      await _favoritesService.removeFavorite(_userId!, _currentSong!.id!);
       _isCurrentFavorite = false;
     } else {
-      await _favoritesService.addFavorite(_userId!, _currentSong!.id);
+      await _favoritesService.addFavorite(_userId!, _currentSong!.id!);
       _isCurrentFavorite = true;
     }
 

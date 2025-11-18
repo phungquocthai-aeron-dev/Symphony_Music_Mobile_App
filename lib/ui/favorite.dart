@@ -96,7 +96,7 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
                   if (currentUser == null) return;
                   final success = await _favoritesService.removeFavorite(
                     currentUser!.id,
-                    song.id,
+                    song.id!,
                   );
 
                   if (success) {

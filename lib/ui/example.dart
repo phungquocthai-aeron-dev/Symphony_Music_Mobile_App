@@ -128,7 +128,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
 }
 
 List<Widget> _buildSingerLinks(BuildContext context, List<String> singerIds) {
-  final singerManager = SingersManager();
+  final singerManager = context.watch<SingersManager>();
   final List<Widget> widgets = [];
 
   for (int i = 0; i < singerIds.length; i++) {
@@ -138,7 +138,7 @@ List<Widget> _buildSingerLinks(BuildContext context, List<String> singerIds) {
     widgets.add(
       GestureDetector(
         onTap: () {
-          context.push('/singer/${singer.id}'); // id là String
+          context.push('/singer/${singer.id}');
         },
         child: Text(
           singer.stageName,

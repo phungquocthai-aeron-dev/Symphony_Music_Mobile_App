@@ -1,37 +1,54 @@
 import 'package:flutter/foundation.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../services/follows_service.dart';
 
 class FollowManager with ChangeNotifier {
   final FollowService _service = FollowService();
-  final Map<String, Set<String>> _userFollows = {};
+  Set<String> _followedSingerIds = {};
 
-  Future<void> follow(String userId, String singerId) async {
+  Future<void> follow(String singerId) async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record!.id;
+
     final success = await _service.followSinger(userId, singerId);
     if (success) {
-      _userFollows.putIfAbsent(userId, () => {}).add(singerId);
+      _followedSingerIds.add(singerId);
       notifyListeners();
     }
   }
 
-  Future<void> unfollow(String userId, String singerId) async {
+  Future<void> unfollow(String singerId) async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record!.id;
+
     final success = await _service.unfollowSinger(userId, singerId);
     if (success) {
-      _userFollows[userId]?.remove(singerId);
+      _followedSingerIds.remove(singerId);
       notifyListeners();
     }
   }
 
-  Future<void> fetchFollowedSingers(String userId) async {
+  Future<void> fetchFollowedSingers() async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record!.id;
+
     final followed = await _service.getFollowedSingerIds(userId);
-    _userFollows[userId] = followed.toSet();
+    _followedSingerIds = followed.toSet();
+
     notifyListeners();
   }
 
-  bool isFollowing(String userId, String singerId) {
-    return _userFollows[userId]?.contains(singerId) ?? false;
+  bool isFollowing(String singerId) {
+    return _followedSingerIds.contains(singerId);
   }
 
-  List<String> getFollowedSingers(String userId) {
-    return _userFollows[userId]?.toList() ?? [];
+  List<String> get followedSingers => _followedSingerIds.toList();
+
+  Future<void> toggleFollow(String singerId) async {
+    if (isFollowing(singerId)) {
+      await unfollow(singerId);
+    } else {
+      await follow(singerId);
+    }
   }
 }

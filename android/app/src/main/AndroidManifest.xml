@@ -9,7 +9,7 @@
     <application
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
-        android:label="ct484_project"
+        android:label="Groovy"
         android:icon="@mipmap/ic_launcher">
 
         <!-- ==== RECEIVERS – ĐẶT TRỰC TIẾP TRONG <application> ==== -->

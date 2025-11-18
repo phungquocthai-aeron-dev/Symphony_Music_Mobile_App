@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../../models/song.dart';
 import '../services/songs_service.dart';
 
@@ -34,6 +35,19 @@ class SongsManager with ChangeNotifier {
     }
   }
 
+  Future<bool> updateActive(String id, bool active) async {
+    final success = await _songsService.updateActive(id, active);
+    if (success) {
+      final index = _songs.indexWhere((s) => s.id == id);
+      if (index >= 0) {
+        // Cập nhật trạng thái active trong list
+        _songs[index] = _songs[index].copyWith(isActive: active);
+        notifyListeners();
+      }
+    }
+    return success;
+  }
+
   Future<void> deleteSong(String id) async {
     final index = _songs.indexWhere((s) => s.id == id);
     if (index >= 0 && await _songsService.deleteSong(id)) {
@@ -50,7 +64,24 @@ class SongsManager with ChangeNotifier {
     }
   }
 
-  List<Song> findSongsByIds(List<int> songIds) {
+  Future<List<Song>> findSongsByOwnerSinger() async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record?.id;
+
+    if (userId == null) return [];
+
+    final singerRecord = await pb
+        .collection('singers')
+        .getFirstListItem('userId="$userId"');
+
+    final singerId = singerRecord.id;
+
+    return _songs.where((song) {
+      return song.singerIds.contains(singerId);
+    }).toList();
+  }
+
+  List<Song> findSongsByIds(List<String> songIds) {
     return _songs.where((song) => songIds.contains(song.id)).toList();
   }
 

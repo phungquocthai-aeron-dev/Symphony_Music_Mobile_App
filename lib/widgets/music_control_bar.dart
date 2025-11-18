@@ -3,15 +3,22 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/core/constants.dart';
 import 'package:symphony_music_app/models/playlist.dart';
+
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/providers/playlist_song_provider.dart';
 import 'package:symphony_music_app/services/auth_service.dart';
 import 'package:symphony_music_app/services/favorites_service.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import '../providers/music_player_provider.dart';
+import '../providers/theme_provider.dart';
 import '../managers/singers_manager.dart';
 
-class MusicControlBar extends StatelessWidget {
+class MusicControlBar extends StatefulWidget {
+  @override
+  State<MusicControlBar> createState() => _MusicControlBarState();
+}
+
+class _MusicControlBarState extends State<MusicControlBar> {
   @override
   Widget build(BuildContext context) {
     return Selector<MusicPlayerProvider, Song?>(
@@ -21,35 +28,39 @@ class MusicControlBar extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        return SafeArea(
-          top: false,
-          child: Container(
-            height: 60,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.darkGreyColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        _SongImage(song: song),
-                        const SizedBox(width: 12),
-                        Expanded(child: _SongInfo(song: song)),
-                        _ControlButtons(song: song),
-                      ],
-                    ),
-                  ),
+        return Consumer<ThemeProvider>(
+          builder: (context, themeProvider, _) {
+            return SafeArea(
+              top: false,
+              child: Container(
+                height: 60,
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: themeProvider.darkGreyColor,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const _ProgressSlider(),
-              ],
-            ),
-          ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          children: [
+                            _SongImage(song: song),
+                            const SizedBox(width: 12),
+                            Expanded(child: _SongInfo(song: song)),
+                            _ControlButtons(song: song),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _ProgressSlider(),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -97,28 +108,26 @@ class _SongInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final singerManager = SingersManager();
+    final singerManager = context.watch<SingersManager>();
     final singers = singerManager.findByIds(song.singerIds);
+    final themeProvider = context.watch<ThemeProvider>();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // --- Tên bài hát, nhấn để sang trang chi tiết ---
         GestureDetector(
           onTap: () => context.push('/song/${song.id}'),
           child: Text(
             song.songName,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 14,
-              color: Colors.white,
+              color: themeProvider.textPrimary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-
-        // --- Danh sách ca sĩ ---
         Wrap(
           spacing: 2,
           children: [
@@ -127,8 +136,8 @@ class _SongInfo extends StatelessWidget {
                 onTap: () => context.push('/singer/${singers[i].id}'),
                 child: Text(
                   singers[i].stageName,
-                  style: const TextStyle(
-                    color: AppColors.textDarkThemeColor,
+                  style: TextStyle(
+                    color: themeProvider.textPrimary.withOpacity(0.7),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -136,10 +145,10 @@ class _SongInfo extends StatelessWidget {
                 ),
               ),
               if (i < singers.length - 1)
-                const Text(
+                Text(
                   ', ',
                   style: TextStyle(
-                    color: AppColors.textDarkThemeColor,
+                    color: themeProvider.textPrimary.withOpacity(0.7),
                     fontSize: 12,
                   ),
                 ),
@@ -157,24 +166,40 @@ class _ControlButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+    final musicProvider = context.watch<MusicPlayerProvider>();
+
+    // Kiểm tra xem bài hát đã sẵn sàng chưa
+    final isReady =
+        musicProvider.currentSong != null &&
+        musicProvider.totalDuration.inMilliseconds > 0;
+
     return Row(
       children: [
         // --- Nút mở lyric ---
         IconButton(
           icon: const Icon(Icons.lyrics_outlined, size: 25),
-          color: AppColors.textDarkThemeColor,
-          onPressed: () {
-            context.push('/lyric');
-          },
+          color: isReady
+              ? themeProvider.textPrimary.withOpacity(0.7)
+              : themeProvider.textPrimary.withOpacity(0.3),
+          onPressed: isReady
+              ? () {
+                  context.push('/lyric');
+                }
+              : null,
         ),
 
         // --- Nút thêm vào playlist / yêu thích ---
         IconButton(
           icon: const Icon(Icons.add_circle_outline_sharp, size: 25),
-          color: AppColors.textDarkThemeColor,
-          onPressed: () {
-            _showAddOptions(context, song);
-          },
+          color: isReady
+              ? themeProvider.textPrimary.withOpacity(0.7)
+              : themeProvider.textPrimary.withOpacity(0.3),
+          onPressed: isReady
+              ? () {
+                  _showAddOptions(context, song);
+                }
+              : null,
         ),
 
         // --- Nút play / pause ---
@@ -183,10 +208,14 @@ class _ControlButtons extends StatelessWidget {
           builder: (context, isPlaying, _) {
             return IconButton(
               icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow, size: 25),
-              color: AppColors.textDarkThemeColor,
-              onPressed: () {
-                context.read<MusicPlayerProvider>().togglePlayPause();
-              },
+              color: isReady
+                  ? themeProvider.textPrimary.withOpacity(0.7)
+                  : themeProvider.textPrimary.withOpacity(0.3),
+              onPressed: isReady
+                  ? () {
+                      context.read<MusicPlayerProvider>().togglePlayPause();
+                    }
+                  : null,
             );
           },
         ),
@@ -197,10 +226,11 @@ class _ControlButtons extends StatelessWidget {
   void _showAddOptions(BuildContext context, Song song) async {
     final authService = AuthService();
     final favoritesService = FavoritesService();
+    final themeProvider = context.read<ThemeProvider>();
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.darkGreyColor,
+      backgroundColor: themeProvider.darkGreyColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -211,13 +241,13 @@ class _ControlButtons extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.favorite_border,
-                  color: AppColors.primaryColor,
+                  color: themeProvider.primaryColor,
                 ),
-                title: const Text(
+                title: Text(
                   'Thêm vào yêu thích',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: themeProvider.textPrimary),
                 ),
                 onTap: () async {
                   Navigator.pop(context);
@@ -272,13 +302,13 @@ class _ControlButtons extends StatelessWidget {
               ),
               const Divider(color: Colors.grey),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.playlist_add,
-                  color: AppColors.primaryColor,
+                  color: themeProvider.primaryColor,
                 ),
-                title: const Text(
+                title: Text(
                   'Chọn playlist',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: themeProvider.textPrimary),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -295,11 +325,12 @@ class _ControlButtons extends StatelessWidget {
   void _showPlaylistSelector(BuildContext context, Song song) async {
     final playlistsProvider = context.read<PlaylistsProvider>();
     final playlists = playlistsProvider.items;
+    final themeProvider = context.read<ThemeProvider>();
 
     final selectedPlaylist = await showModalBottomSheet<Playlist>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.darkGreyColor,
+      backgroundColor: themeProvider.darkGreyColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -400,22 +431,27 @@ class _ProgressSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return Consumer<MusicPlayerProvider>(
       builder: (context, musicProvider, _) {
+        // Kiểm tra xem có dữ liệu hợp lệ không
+        final total = musicProvider.totalDuration;
+        final isReady = total.inMilliseconds > 0;
+
         return StreamBuilder<Duration>(
           stream: musicProvider.positionStream,
           builder: (context, snapshot) {
             final position = snapshot.data ?? Duration.zero;
-            final total = musicProvider.totalDuration;
-            final progress = total.inMilliseconds == 0
+            final progress = !isReady
                 ? 0.0
                 : position.inMilliseconds / total.inMilliseconds;
 
             return SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                activeTrackColor: AppColors.primaryColor,
+                activeTrackColor: themeProvider.primaryColor,
                 inactiveTrackColor: Colors.grey[500],
-                thumbColor: AppColors.primaryColor,
+                thumbColor: themeProvider.primaryColor,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
                 trackHeight: 2,
               ),
@@ -427,12 +463,15 @@ class _ProgressSlider extends StatelessWidget {
                   right: 10,
                   bottom: 0,
                 ),
-                onChanged: (value) {
-                  final seekPos = Duration(
-                    milliseconds: (total.inMilliseconds * value).round(),
-                  );
-                  musicProvider.seekTo(seekPos);
-                },
+                // Vô hiệu hóa slider nếu bài hát chưa sẵn sàng
+                onChanged: isReady
+                    ? (value) {
+                        final seekPos = Duration(
+                          milliseconds: (total.inMilliseconds * value).round(),
+                        );
+                        musicProvider.seekTo(seekPos);
+                      }
+                    : null,
               ),
             );
           },

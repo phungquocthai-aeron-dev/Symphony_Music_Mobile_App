@@ -114,4 +114,16 @@ class AlbumsManager with ChangeNotifier {
     // Trả về danh sách Album
     return topAlbumIds.map((id) => albumMap[id]!).toList();
   }
+
+  Future<bool> updateActive(String id, bool active) async {
+    final success = await _albumsService.updateActive(id, active);
+    if (success) {
+      final index = _albums.indexWhere((a) => a.id == id);
+      if (index >= 0) {
+        _albums[index] = _albums[index].copyWith(isActive: active);
+        notifyListeners();
+      }
+    }
+    return success;
+  }
 }

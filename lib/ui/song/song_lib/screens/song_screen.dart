@@ -80,10 +80,10 @@ class _SongScreenState extends State<SongScreen> {
 
       if (isFav) {
         // Xóa khỏi yêu thích
-        await _favoritesService.removeFavorite(_testUser!.id, currentSong.id);
+        await _favoritesService.removeFavorite(_testUser!.id, currentSong.id!);
       } else {
         // Thêm vào yêu thích
-        await _favoritesService.addFavorite(_testUser!.id, currentSong.id);
+        await _favoritesService.addFavorite(_testUser!.id, currentSong.id!);
         await NotificationService.showFavoriteAddedNotification(currentSong);
       }
 

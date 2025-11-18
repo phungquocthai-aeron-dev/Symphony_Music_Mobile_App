@@ -3,19 +3,23 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
-import 'package:symphony_music_app/models/playlist.dart';
 import 'package:symphony_music_app/models/song.dart';
-import 'package:symphony_music_app/providers/music_player_provider.dart';
+import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/ui/album/album_detail_screen.dart';
+import 'package:symphony_music_app/ui/album/edit_album_screen.dart';
+import 'package:symphony_music_app/ui/album/user_albums_screen.dart';
+
 import 'package:symphony_music_app/ui/home.dart';
-import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
 import 'package:symphony_music_app/ui/search/search_home_screen.dart';
 import 'package:symphony_music_app/ui/search/search_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
+import 'package:symphony_music_app/ui/song/edit_song_screen.dart';
 import 'package:symphony_music_app/ui/song/song.dart';
 import 'package:symphony_music_app/ui/main_layout.dart';
+import 'package:symphony_music_app/ui/song/user_songs_screen.dart';
 
 // Auth
 import 'package:symphony_music_app/ui/auth/auth_screen.dart';
@@ -126,7 +130,6 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) {
             final extraSong = state.extra as Song?;
             final id = state.pathParameters['id'];
-
             final songsManager = context.read<SongsManager>();
             final song =
                 extraSong ?? (id != null ? songsManager.findById(id) : null);
@@ -137,6 +140,52 @@ final GoRouter appRouter = GoRouter(
               );
             }
             return SongScreen(song: song);
+          },
+        ),
+        GoRoute(
+          path: '/my-songs',
+          name: 'my_songs',
+          builder: (context, state) => UserSongsScreen(),
+        ),
+        GoRoute(
+          path: '/my-songs/new',
+          name: 'song_new',
+          builder: (context, state) => EditSongScreen(),
+        ),
+        GoRoute(
+          path: '/my-songs/edit/:id',
+          name: 'song_edit',
+          builder: (context, state) {
+            final songId = state.pathParameters['id']!;
+            final song = context.read<SongsManager>().findById(songId);
+            return EditSongScreen(song: song);
+          },
+        ),
+        GoRoute(
+          path: '/my-albums',
+          name: 'my_albums',
+          builder: (context, state) => UserAlbumsScreen(),
+        ),
+        GoRoute(
+          path: '/albums/detail/:id',
+          name: 'album_detail',
+          builder: (context, state) {
+            final albumId = state.pathParameters['id']!;
+            return AlbumDetailScreen(albumId: albumId);
+          },
+        ),
+        GoRoute(
+          path: '/my-albums/new',
+          name: 'album_new',
+          builder: (context, state) => EditAlbumScreen(),
+        ),
+        GoRoute(
+          path: '/my-albums/edit/:id',
+          name: 'album_edit',
+          builder: (context, state) {
+            final albumId = state.pathParameters['id']!;
+            final album = context.read<AlbumsManager>().findById(albumId);
+            return EditAlbumScreen(album: album);
           },
         ),
       ],
