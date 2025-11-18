@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:symphony_music_app/core/constants.dart';
 import 'package:symphony_music_app/models/playlist.dart';
 
 import 'package:symphony_music_app/models/song.dart';
