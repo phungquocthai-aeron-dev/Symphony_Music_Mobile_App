@@ -95,7 +95,7 @@ class _SongInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final singerManager = SingersManager();
+    final singerManager = context.watch<SingersManager>();
     final singers = singerManager.findByIds(song.singerIds);
     final themeProvider = context.watch<ThemeProvider>();
 

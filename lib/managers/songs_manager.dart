@@ -81,7 +81,7 @@ class SongsManager with ChangeNotifier {
     }).toList();
   }
 
-  List<Song> findSongsByIds(List<int> songIds) {
+  List<Song> findSongsByIds(List<String> songIds) {
     return _songs.where((song) => songIds.contains(song.id)).toList();
   }
 

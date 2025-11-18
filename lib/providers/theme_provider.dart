@@ -18,6 +18,9 @@ class ThemeProvider with ChangeNotifier {
   Color get blackColor =>
       _isDarkMode ? AppColors.blackColor : AppColors.whiteColor;
 
+  Color get whiteColor =>
+      _isDarkMode ? AppColors.whiteColor : AppColors.blackColor;
+
   Color get lightGreyColor =>
       _isDarkMode ? AppColors.greyColor : AppColors.lightGreyColor;
 

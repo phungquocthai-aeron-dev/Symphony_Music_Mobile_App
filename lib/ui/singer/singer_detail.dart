@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:symphony_music_app/core/constants.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/managers/follows_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
+import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/singer.dart';
 import '../../models/song.dart';
 import '../../models/album.dart';
-import '../../services/songs_service.dart';
-import '../../services/albums_service.dart';
 
 class SingerDetailScreen extends StatefulWidget {
   final String singerId;
@@ -21,8 +25,8 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
   List<Song> songs = [];
   List<Album> albums = [];
 
-  final _songsService = SongsService();
-  final _albumsService = AlbumsService();
+  final _songsManager = SongsManager();
+  final _albumsManager = AlbumsManager();
 
   @override
   void initState() {
@@ -32,13 +36,19 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
 
   Future<void> _loadData() async {
     try {
-      singer = null;
+      final singerManager = context.read<SingersManager>();
+      await singerManager.fetchSingers();
+      singer = singerManager.findById(widget.singerId);
 
-      songs = await _songsService.fetchSongs(); // Lấy toàn bộ bài hát
-      songs = songs.where((s) => s.id == widget.singerId).toList();
+      await _songsManager.fetchSongs();
+      songs = _songsManager.songs
+          .where((s) => s.singerIds.contains(widget.singerId))
+          .toList();
 
-      albums = await _albumsService.fetchAlbums();
-      albums = albums.where((a) => a.singerId == widget.singerId).toList();
+      await _albumsManager.fetchAlbums();
+      albums = _albumsManager.albums
+          .where((a) => a.singerId == widget.singerId)
+          .toList();
     } catch (e) {
       debugPrint('Lỗi load dữ liệu ca sĩ: $e');
     }
@@ -46,33 +56,45 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return Scaffold(
-      backgroundColor: AppColors.blackColor,
+      backgroundColor: themeProvider.blackColor,
       body: FutureBuilder(
         future: _loadDataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryColor),
-            );
-          }
-
-          if (singer == null) {
-            return const Center(
-              child: Text(
-                "Không tìm thấy ca sĩ",
-                style: TextStyle(color: AppColors.textDarkThemeColor),
+            return Center(
+              child: CircularProgressIndicator(
+                color: themeProvider.primaryColor,
               ),
             );
           }
 
+          if (singer == null) {
+            return Center(
+              child: Text(
+                "Không tìm thấy ca sĩ",
+                style: TextStyle(color: themeProvider.textPrimary),
+              ),
+            );
+          }
+
+          final totalListens = songs.fold<int>(
+            0,
+            (sum, s) => sum + s.totalListens,
+          );
+
+          final followManager = context.watch<FollowManager>();
+          followManager.fetchFollowedSingers();
+          final isFollowing = followManager.isFollowing(widget.singerId);
+
           return CustomScrollView(
             slivers: [
-              // HEADER (ảnh ca sĩ)
               SliverAppBar(
                 expandedHeight: 300,
                 pinned: true,
-                backgroundColor: AppColors.darkGreyColor,
+                backgroundColor: themeProvider.primaryColor,
                 flexibleSpace: FlexibleSpaceBar(
                   title: Text(
                     singer!.stageName,
@@ -94,12 +116,15 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                           fit: BoxFit.cover,
                         ),
                       ),
-                      const DecoratedBox(
+                      DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
-                            colors: [AppColors.blackColor, Colors.transparent],
+                            colors: [
+                              themeProvider.blackColor,
+                              Colors.transparent,
+                            ],
                           ),
                         ),
                       ),
@@ -108,7 +133,6 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                 ),
               ),
 
-              // THÔNG TIN NGƯỜI NGHE + NÚT THEO DÕI
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -118,28 +142,28 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "100.000 người nghe hàng tháng",
+                      Text(
+                        "$totalListens lượt nghe",
                         style: TextStyle(
-                          color: AppColors.textDarkThemeColor,
+                          color: themeProvider.textPrimary,
                           fontSize: 13,
                         ),
                       ),
                       ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () async {
+                          await followManager.toggleFollow(widget.singerId);
+                        },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.blackColor,
-                          side: const BorderSide(
-                            color: AppColors.textDarkThemeColor,
-                          ),
+                          backgroundColor: themeProvider.blackColor,
+                          side: BorderSide(color: themeProvider.textPrimary),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 6,
                           ),
                         ),
-                        child: const Text(
-                          "Theo dõi",
-                          style: TextStyle(color: AppColors.textDarkThemeColor),
+                        child: Text(
+                          isFollowing ? "Đang theo dõi" : "Theo dõi",
+                          style: TextStyle(color: themeProvider.textPrimary),
                         ),
                       ),
                     ],
@@ -147,26 +171,25 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                 ),
               ),
 
-              // 🎵 DANH SÁCH BÀI HÁT
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Phổ biến",
                         style: TextStyle(
-                          color: AppColors.textDarkThemeColor,
+                          color: themeProvider.textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 10),
                       if (songs.isEmpty)
-                        const Text(
+                        Text(
                           "Chưa có bài hát nào.",
-                          style: TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: themeProvider.lightGreyColor),
                         )
                       else
                         ...songs.map(
@@ -193,15 +216,15 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                             ),
                             title: Text(
                               song.songName,
-                              style: const TextStyle(
-                                color: AppColors.textDarkThemeColor,
+                              style: TextStyle(
+                                color: themeProvider.textPrimary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             subtitle: Text(
                               "${song.totalListens} lượt nghe",
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: themeProvider.lightGreyColor,
                                 fontSize: 12,
                               ),
                             ),
@@ -212,7 +235,6 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                 ),
               ),
 
-              // 💿 DANH SÁCH ALBUM
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -222,19 +244,19 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Album",
                         style: TextStyle(
-                          color: AppColors.textDarkThemeColor,
+                          color: themeProvider.textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 10),
                       if (albums.isEmpty)
-                        const Text(
+                        Text(
                           "Chưa có album nào.",
-                          style: TextStyle(color: AppColors.textSecondary),
+                          style: TextStyle(color: themeProvider.lightGreyColor),
                         )
                       else
                         GridView.count(
@@ -245,70 +267,85 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                           mainAxisSpacing: 12,
                           childAspectRatio: 0.75,
                           children: albums.map((album) {
-                            return Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.textSecondary,
-                                  width: 0.5,
+                            return GestureDetector(
+                              onTap: () {
+                                if (album.id != null) {
+                                  context.pushNamed(
+                                    'album_detail',
+                                    pathParameters: {'id': album.id!},
+                                  );
+                                } else {
+                                  debugPrint('Album này chưa có ID');
+                                }
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: themeProvider.lightGreyColor,
+                                    width: 0.5,
+                                  ),
                                 ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(12),
-                                    ),
-                                    child: Image.network(
-                                      album.albumImgUrl.isNotEmpty
-                                          ? album.albumImgUrl
-                                          : 'https://placehold.co/200x200',
-                                      width: double.infinity,
-                                      height: 130,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Image.asset(
-                                        'assets/defaults/default_album.png',
-                                        fit: BoxFit.cover,
-                                        height: 130,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(12),
+                                      ),
+                                      child: Image.network(
+                                        album.albumImgUrl.isNotEmpty
+                                            ? album.albumImgUrl
+                                            : 'https://placehold.co/200x200',
                                         width: double.infinity,
+                                        height: 130,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Image.asset(
+                                          'assets/defaults/default_album.png',
+                                          fit: BoxFit.cover,
+                                          height: 130,
+                                          width: double.infinity,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          album.albumName,
-                                          style: const TextStyle(
-                                            color: AppColors.textDarkThemeColor,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
+
+                                    Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            album.albumName,
+                                            style: TextStyle(
+                                              color: themeProvider.textPrimary,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          album.description,
-                                          style: const TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12,
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            album.description,
+                                            style: TextStyle(
+                                              color:
+                                                  themeProvider.lightGreyColor,
+                                              fontSize: 12,
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             );
                           }).toList(),
                         ),
+                      SizedBox(height: 110),
                     ],
                   ),
                 ),

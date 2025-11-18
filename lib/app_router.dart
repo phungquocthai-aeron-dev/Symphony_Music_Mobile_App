@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/ui/album/album_detail_screen.dart';
 import 'package:symphony_music_app/ui/album/edit_album_screen.dart';
 import 'package:symphony_music_app/ui/album/user_albums_screen.dart';
+import 'package:symphony_music_app/ui/example.dart';
 import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
@@ -37,7 +39,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/library',
           name: 'library',
-          builder: (context, state) => LibraryScreen(),
+          builder: (context, state) => ExampleScreen(),
         ),
         // GoRoute(
         //   path: '/playlist',
@@ -85,6 +87,14 @@ final GoRouter appRouter = GoRouter(
           path: '/my-albums',
           name: 'my_albums',
           builder: (context, state) => UserAlbumsScreen(),
+        ),
+        GoRoute(
+          path: '/albums/detail/:id',
+          name: 'album_detail',
+          builder: (context, state) {
+            final albumId = state.pathParameters['id']!;
+            return AlbumDetailScreen(albumId: albumId);
+          },
         ),
         GoRoute(
           path: '/my-albums/new',
