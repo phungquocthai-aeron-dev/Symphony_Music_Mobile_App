@@ -15,6 +15,7 @@ class AuthManager with ChangeNotifier {
         notifyListeners();
       },
     );
+    tryAutoLogin();
   }
 
   bool get isAuth {
@@ -47,19 +48,24 @@ class AuthManager with ChangeNotifier {
     );
   }
 
-  Future<User> login(String email, String password) {
-    return _authService.login(email, password);
+  Future<User> login(String email, String password) async {
+    final user = await _authService.login(email, password);
+    _loggedInUser = user;
+    notifyListeners();
+    return user;
   }
 
   Future<void> tryAutoLogin() async {
     final user = await _authService.getUserFromStore();
-    if (_loggedInUser != null) {
+    if (user != null) {
       _loggedInUser = user;
       notifyListeners();
     }
   }
 
   Future<void> logout() async {
-    return _authService.logout();
+    await _authService.logout();
+    _loggedInUser = null;
+    notifyListeners();
   }
 }

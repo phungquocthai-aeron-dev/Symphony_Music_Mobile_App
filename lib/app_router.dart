@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/models/playlist.dart';
 import 'package:symphony_music_app/models/song.dart';
@@ -10,15 +11,66 @@ import 'package:symphony_music_app/ui/library.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
-import 'package:symphony_music_app/ui/search_home_screen.dart';
+import 'package:symphony_music_app/ui/search/search_home_screen.dart';
+import 'package:symphony_music_app/ui/search/search_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
 import 'package:symphony_music_app/ui/song/song.dart';
 import 'package:symphony_music_app/ui/main_layout.dart';
 
+// Auth
+import 'package:symphony_music_app/ui/auth/auth_screen.dart';
+import 'package:symphony_music_app/ui/auth/login_screen.dart';
+import 'package:symphony_music_app/ui/auth/signup_screen.dart';
+import 'package:symphony_music_app/ui/welcome_screen.dart';
+
+final authManager = AuthManager();
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/home',
+  initialLocation: '/welcome',
+  debugLogDiagnostics: true,
+  refreshListenable: authManager,
+  redirect: (context, state) {
+    final auth = context.read<AuthManager>();
+    final isLoggedIn = auth.isAuth;
+    final isAtAuthFlow =
+        state.fullPath?.startsWith('/auth') == true ||
+        state.fullPath == '/login' ||
+        state.fullPath == '/signup';
+
+    if (state.fullPath == '/welcome') {
+      return null; // không redirect, luôn cho phép vào welcome
+    }
+
+    // CASE 1: ĐÃ LOGIN → KHÔNG CHO VÀO AUTH
+    if (isLoggedIn && isAtAuthFlow) {
+      return '/home';
+    }
+
+    // CASE 2: CHƯA LOGIN → KHÔNG CHO VÀO APP CHÍNH
+    if (!isLoggedIn && !isAtAuthFlow) {
+      return '/auth';
+    }
+
+    // CASE 3: ĐÚNG VỊ TRÍ → KHÔNG REDIRECT
+    return null;
+  },
 
   routes: [
+    GoRoute(path: '/welcome', builder: (_, __) => WelcomeScreen()),
+    GoRoute(
+      path: '/auth',
+      name: 'auth',
+      builder: (context, state) => AuthScreen(),
+    ),
+    GoRoute(
+      path: '/auth/login',
+      name: 'login',
+      builder: (context, state) => LoginScreen(),
+    ),
+    GoRoute(
+      path: '/auth/signup',
+      name: 'signup',
+      builder: (context, state) => SignUpScreen(),
+    ),
     ShellRoute(
       builder: (context, state, child) => MainLayout(child: child),
       routes: [
@@ -33,6 +85,13 @@ final GoRouter appRouter = GoRouter(
           name: 'search_home',
           builder: (context, state) => SearchHomeScreen(),
         ),
+
+        GoRoute(
+          path: '/search_screen',
+          name: 'search_screen',
+          builder: (context, state) => SearchScreen(),
+        ),
+
         GoRoute(
           path: '/library',
           name: 'library',
@@ -83,6 +142,4 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
   ],
-
-  debugLogDiagnostics: true,
 );

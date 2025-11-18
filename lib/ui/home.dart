@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/models/album.dart';
+import 'package:symphony_music_app/models/singer.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
 
@@ -14,12 +18,16 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<void> _fetchSongsFuture;
+  late Future<void> _fetchSingersFuture;
+  late Future<void> _fetchAlbumsFuture;
 
   @override
   void initState() {
     super.initState();
     // fetch dữ liệu từ PocketBase thông qua SongsManager
     _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
+    _fetchSingersFuture = context.read<SingersManager>().fetchSingers();
+    _fetchAlbumsFuture = context.read<AlbumsManager>().fetchAlbums();
   }
 
   @override
@@ -49,7 +57,17 @@ class SongListBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer2<SongsManager, MusicPlayerProvider>(
       builder: (context, songsManager, musicProvider, _) {
+        // Lấy dữ liệu
         final topSongs = songsManager.getTopSongs(5);
+
+        final topSingers = context
+            .read<SingersManager>()
+            .getTopSingersByListens(songsManager: songsManager, quantity: 5);
+
+        final topAlbums = context.read<AlbumsManager>().getTopAlbumsByListens(
+          songsManager: songsManager,
+          quantity: 5,
+        );
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
@@ -65,15 +83,15 @@ class SongListBody extends StatelessWidget {
                   musicProvider,
                   title: "Thịnh hành",
                 ),
-                _buildHorizontalSongList(
+                _buildHorizontalSingerList(
                   context,
-                  topSongs,
+                  topSingers,
                   musicProvider,
                   title: "Ca sĩ nổi bật",
                 ),
-                _buildHorizontalSongList(
+                _buildHorizontalAlbumList(
                   context,
-                  topSongs,
+                  topAlbums,
                   musicProvider,
                   title: "Album nổi bật",
                 ),
@@ -119,13 +137,13 @@ class SongListBody extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              GestureDetector(
-                onTap: () => print("Xem $title"),
-                child: const Text(
-                  "Xem tất cả >",
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ),
+              // GestureDetector(
+              //   onTap: () => print("Xem $title"),
+              //   child: const Text(
+              //     "Xem tất cả >",
+              //     style: TextStyle(color: Colors.grey),
+              //   ),
+              // ),
             ],
           ),
         ),
@@ -148,6 +166,72 @@ class SongListBody extends StatelessWidget {
                     pathParameters: {'id': song.id},
                     extra: song,
                   );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---------------- DANH SÁCH CA SĨ DẠNG NGANG ----------------
+  Widget _buildHorizontalSingerList(
+    BuildContext context,
+    List<Singer> singers,
+    MusicPlayerProvider musicProvider, {
+    required String title,
+  }) {
+    if (singers.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text(
+          "Không có dữ liệu $title.",
+          style: const TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              // GestureDetector(
+              //   onTap: () => print("Xem $title"),
+              //   child: const Text(
+              //     "Xem tất cả >",
+              //     style: TextStyle(color: Colors.grey),
+              //   ),
+              // ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 180,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: singers.length,
+            itemBuilder: (context, index) {
+              final singer = singers[index];
+              return RecentItem(
+                imagePath: singer.avatarUrl, // Avatar ca sĩ
+                title: singer.stageName, // Tên nghệ danh
+                onPressed: () {
+                  // Có thể mở trang ca sĩ
+                  print("Mở trang ca sĩ: ${singer.stageName}");
                 },
               );
             },
@@ -240,6 +324,64 @@ class SongListBody extends StatelessWidget {
       ],
     );
   }
+}
+
+Widget _buildHorizontalAlbumList(
+  BuildContext context,
+  List<Album> albums,
+  MusicPlayerProvider musicProvider, {
+  required String title,
+}) {
+  if (albums.isEmpty) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Text("Không có dữ liệu.", style: TextStyle(color: Colors.grey)),
+    );
+  }
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            // GestureDetector(
+            //   onTap: () => print("Xem tất cả $title"),
+            //   child: const Text(
+            //     "Xem tất cả >",
+            //     style: TextStyle(color: Colors.grey),
+            //   ),
+            // ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 180,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: albums.length,
+          itemBuilder: (context, index) {
+            final album = albums[index];
+            return RecentItem(
+              imagePath: album.albumImgUrl,
+              title: album.albumName,
+              onPressed: () {
+                print("Mở album: ${album.albumName}");
+              },
+            );
+          },
+        ),
+      ),
+    ],
+  );
 }
 
 // =================== BANNER SLIDER ===================

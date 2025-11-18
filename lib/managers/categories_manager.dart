@@ -49,6 +49,14 @@ class CategoriesManager with ChangeNotifier {
     }
   }
 
+  String? getCategoryNameById(String id) {
+    try {
+      return _categories.firstWhere((c) => c.id == id).categoryName;
+    } catch (e) {
+      return null;
+    }
+  }
+
   List<Category> findByName(String name) {
     return _categories
         .where((c) => c.categoryName.toLowerCase().contains(name.toLowerCase()))

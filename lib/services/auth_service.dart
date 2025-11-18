@@ -1,6 +1,12 @@
+import 'dart:convert';
+
 import 'package:pocketbase/pocketbase.dart';
 import '../models/user.dart';
 import '../utils/pocketbase_client.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
 
 class AuthService {
   void Function(User? user)? onAuthChange;
@@ -17,6 +23,12 @@ class AuthService {
     }
   }
 
+  String _getFileUrl(PocketBase pb, RecordModel record, String fieldName) {
+    final fileName = record.getStringValue(fieldName);
+    if (fileName.isEmpty) return '';
+    return pb.files.getUrl(record, fileName).toString();
+  }
+
   Future<User> signup({
     required String email,
     required String password,
@@ -29,12 +41,44 @@ class AuthService {
   }) async {
     final pb = await getPocketbaseInstance();
 
+    // Kiểm tra email trùng
     try {
+      final result = await pb
+          .collection('users')
+          .getList(filter: "email = '${email.trim()}'");
+      if (result.items.isNotEmpty) {
+        throw Exception('Email đã được sử dụng');
+      }
+    } catch (e) {
+      if (e is! Exception || !e.toString().contains('Email đã được sử dụng')) {
+        print(e);
+        throw Exception('Lỗi kiểm tra email');
+      }
+      rethrow;
+    }
+
+    try {
+      // Đọc ảnh mặc định từ assets
+      final byteData = await rootBundle.load('assets/user_avatars/default.jpg');
+      final buffer = byteData.buffer;
+
+      // Tạo file tạm
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/default_avatar.jpg');
+      await tempFile.writeAsBytes(buffer.asUint8List());
+
+      // Tạo MultipartFile
+      final avatarFile = await http.MultipartFile.fromPath(
+        'avatar',
+        tempFile.path,
+        filename: 'default.jpg',
+      );
+
       final record = await pb
           .collection('users')
           .create(
             body: {
-              'email': email,
+              'email': email.trim(),
               'password': password,
               'passwordConfirm': password,
               'fullname': fullname,
@@ -43,15 +87,21 @@ class AuthService {
               'dob': (dob ?? DateTime(2000, 1, 1)).toIso8601String(),
               'role': role,
               'is_active': true,
-              'avatar': avatar,
+              'created_at': DateTime.now().toIso8601String(),
+              'emailVisibility': true,
             },
+            files: [avatarFile],
           );
 
-      return User.fromJson(record.toJson());
+      return User.fromJson(
+        record.toJson()..['avatar'] = _getFileUrl(pb, record, 'avatar'),
+      );
     } catch (error) {
       if (error is ClientException) {
+        print(error);
         throw Exception(error.response['message']);
       }
+      print(error);
       throw Exception('Đã xảy ra lỗi khi đăng ký');
     }
   }
@@ -63,12 +113,20 @@ class AuthService {
       final authRecord = await pb
           .collection('users')
           .authWithPassword(email, password);
+
+      // LƯU VÀO STORAGE ĐỂ LẦN SAU DÙNG
+      // await SecureStorage.write(
+      //   'current_user',
+      //   jsonEncode(authRecord.record.toJson()),
+      // );
+
       return User.fromJson(authRecord.record.toJson());
     } catch (error) {
       if (error is ClientException) {
-        throw Exception(error.response['message']);
+        throw Exception('Email hoặc mật khẩu không đúng');
+        // throw Exception(error.response['message']);
       }
-      throw Exception('Đã xảy ra lỗi khi đăng nhập');
+      throw Exception('Email hoặc mật khẩu không đúng');
     }
   }
 
@@ -79,11 +137,11 @@ class AuthService {
 
   Future<User?> getUserFromStore() async {
     final pb = await getPocketbaseInstance();
-    final model = pb.authStore.record;
 
-    if (model == null) return null;
-
-    return User.fromJson(model.toJson());
+    if (pb.authStore.isValid && pb.authStore.model != null) {
+      return User.fromJson(pb.authStore.model!.toJson());
+    }
+    return null;
   }
 
   //tạm dùng
