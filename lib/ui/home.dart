@@ -7,6 +7,8 @@ import 'package:symphony_music_app/models/album.dart';
 import 'package:symphony_music_app/models/singer.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/widgets/app_drawer.dart';
+import 'package:symphony_music_app/widgets/custom_app_bar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,6 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Groovy'),
+      drawer: const AppDrawer(),
       body: FutureBuilder(
         future: _fetchSongsFuture,
         builder: (ctx, snapshot) {
