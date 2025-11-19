@@ -22,15 +22,17 @@ class UsersManager with ChangeNotifier {
     }
   }
 
-  Future<void> updateUser(User user) async {
+  Future<User?> updateUser(User user) async {
     final index = _users.indexWhere((u) => u.id == user.id);
+    User? updatedUser = user;
     if (index >= 0) {
-      final updatedUser = await _usersService.updateUser(user);
+      updatedUser = await _usersService.updateUser(user);
       if (updatedUser != null) {
         _users[index] = updatedUser;
         notifyListeners();
       }
     }
+    return updatedUser;
   }
 
   Future<void> deleteUser(String id) async {
