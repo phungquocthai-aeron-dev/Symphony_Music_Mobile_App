@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class AppDrawer extends StatelessWidget {
@@ -96,7 +97,7 @@ class AppDrawer extends StatelessWidget {
             leading: const Icon(Icons.exit_to_app),
             title: const Text('Logout'),
             onTap: () {
-              context.go('/logout');
+              context.read<AuthManager>().logout();
             },
           ),
         ],
