@@ -102,7 +102,7 @@ class UsersService {
             : user.avatarUrl,
       );
     } catch (error, stack) {
-      print('❌ Error updating user: $error');
+      print('Error updating user: $error');
       print('Stacktrace: $stack');
       return null;
     }

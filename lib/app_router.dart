@@ -13,6 +13,7 @@ import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
+import 'package:symphony_music_app/ui/profile/profile_screen.dart';
 import 'package:symphony_music_app/ui/search/search_home_screen.dart';
 import 'package:symphony_music_app/ui/search/search_screen.dart';
 import 'package:symphony_music_app/ui/singer/singer_detail.dart';
@@ -187,6 +188,11 @@ final GoRouter appRouter = GoRouter(
             final album = context.read<AlbumsManager>().findById(albumId);
             return EditAlbumScreen(album: album);
           },
+        ),
+        GoRoute(
+          path: '/profile',
+          name: 'profile',
+          builder: (context, state) => ProfileScreen(),
         ),
       ],
     ),
