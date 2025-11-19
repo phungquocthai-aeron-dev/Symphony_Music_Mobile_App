@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/models/album.dart';
 import 'package:symphony_music_app/models/singer.dart';
+import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
-import 'package:symphony_music_app/core/constants.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/widgets/app_drawer.dart';
 import 'package:symphony_music_app/widgets/custom_app_bar.dart';
 
@@ -21,20 +24,30 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<void> _fetchSongsFuture;
   late Future<void> _fetchSingersFuture;
   late Future<void> _fetchAlbumsFuture;
+  late User? _currentUser;
 
   @override
   void initState() {
     super.initState();
     // fetch dữ liệu từ PocketBase thông qua SongsManager
-    _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
-    _fetchSingersFuture = context.read<SingersManager>().fetchSingers();
-    _fetchAlbumsFuture = context.read<AlbumsManager>().fetchAlbums();
+    _fetchData();
+  }
+
+  Future<void> _fetchData() async {
+    try {
+      _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
+      _fetchSingersFuture = context.read<SingersManager>().fetchSingers();
+      _fetchAlbumsFuture = context.read<AlbumsManager>().fetchAlbums();
+      _currentUser = context.read<AuthManager>().user;
+    } catch (e) {
+      print('Error fetching data');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Groovy'),
+      appBar: CustomAppBar(title: 'Groovy', currentUser: _currentUser),
       drawer: const AppDrawer(),
       body: FutureBuilder(
         future: _fetchSongsFuture,
@@ -43,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           return RefreshIndicator(
-            onRefresh: () => context.read<SongsManager>().fetchSongs(),
+            onRefresh: () => _fetchData(),
             child: const SongListBody(),
           );
         },
@@ -58,8 +71,8 @@ class SongListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<SongsManager, MusicPlayerProvider>(
-      builder: (context, songsManager, musicProvider, _) {
+    return Consumer3<SongsManager, MusicPlayerProvider, ThemeProvider>(
+      builder: (context, songsManager, musicProvider, themeProvider, _) {
         // Lấy dữ liệu
         final topSongs = songsManager.getTopSongs(5);
 
@@ -84,21 +97,24 @@ class SongListBody extends StatelessWidget {
                   context,
                   topSongs,
                   musicProvider,
+                  themeProvider,
                   title: "Thịnh hành",
                 ),
                 _buildHorizontalSingerList(
                   context,
                   topSingers,
                   musicProvider,
+                  themeProvider,
                   title: "Ca sĩ nổi bật",
                 ),
                 _buildHorizontalAlbumList(
                   context,
                   topAlbums,
                   musicProvider,
+                  themeProvider,
                   title: "Album nổi bật",
                 ),
-                _buildUserSongsSection(context, musicProvider),
+                _buildUserSongsSection(context, musicProvider, themeProvider),
                 const SizedBox(height: 32),
               ],
             ),
@@ -112,7 +128,8 @@ class SongListBody extends StatelessWidget {
   Widget _buildHorizontalSongList(
     BuildContext context,
     List songs,
-    MusicPlayerProvider musicProvider, {
+    MusicPlayerProvider musicProvider,
+    ThemeProvider themeProvider, {
     required String title,
   }) {
     if (songs.isEmpty) {
@@ -120,7 +137,7 @@ class SongListBody extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(
           "Không có dữ liệu $title.",
-          style: const TextStyle(color: Colors.grey),
+          style: TextStyle(color: themeProvider.textPrimary),
         ),
       );
     }
@@ -144,7 +161,7 @@ class SongListBody extends StatelessWidget {
               //   onTap: () => print("Xem $title"),
               //   child: const Text(
               //     "Xem tất cả >",
-              //     style: TextStyle(color: Colors.grey),
+              //     style: TextStyle(color: themeProvider.grey),
               //   ),
               // ),
             ],
@@ -164,7 +181,10 @@ class SongListBody extends StatelessWidget {
                 title: song.songName,
                 onPressed: () {
                   musicProvider.playSong(song);
-                  Navigator.pushNamed(context, '/song', arguments: song);
+                  context.goNamed(
+                    'song',
+                    pathParameters: {'id': song.id.toString()},
+                  );
                 },
               );
             },
@@ -178,7 +198,8 @@ class SongListBody extends StatelessWidget {
   Widget _buildHorizontalSingerList(
     BuildContext context,
     List<Singer> singers,
-    MusicPlayerProvider musicProvider, {
+    MusicPlayerProvider musicProvider,
+    ThemeProvider themeProvider, {
     required String title,
   }) {
     if (singers.isEmpty) {
@@ -186,7 +207,7 @@ class SongListBody extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(
           "Không có dữ liệu $title.",
-          style: const TextStyle(color: Colors.grey),
+          style: TextStyle(color: themeProvider.textPrimary),
         ),
       );
     }
@@ -210,7 +231,7 @@ class SongListBody extends StatelessWidget {
               //   onTap: () => print("Xem $title"),
               //   child: const Text(
               //     "Xem tất cả >",
-              //     style: TextStyle(color: Colors.grey),
+              //     style: TextStyle(color: themeProvider.grey),
               //   ),
               // ),
             ],
@@ -226,11 +247,13 @@ class SongListBody extends StatelessWidget {
             itemBuilder: (context, index) {
               final singer = singers[index];
               return RecentItem(
-                imagePath: singer.avatarUrl, // Avatar ca sĩ
-                title: singer.stageName, // Tên nghệ danh
+                imagePath: singer.avatarUrl,
+                title: singer.stageName,
                 onPressed: () {
-                  // Có thể mở trang ca sĩ
-                  print("Mở trang ca sĩ: ${singer.stageName}");
+                  context.goNamed(
+                    "singer_detail",
+                    pathParameters: {'id': singer.id.toString()},
+                  );
                 },
               );
             },
@@ -244,6 +267,7 @@ class SongListBody extends StatelessWidget {
   Widget _buildUserSongsSection(
     BuildContext context,
     MusicPlayerProvider musicProvider,
+    ThemeProvider themeProvider,
   ) {
     if (musicProvider.playlist.isEmpty) {
       return Padding(
@@ -287,9 +311,9 @@ class SongListBody extends StatelessWidget {
                         width: 50,
                         height: 50,
                         color: Colors.blue[100],
-                        child: const Icon(
+                        child: Icon(
                           Icons.music_note,
-                          color: AppColors.primaryColor,
+                          color: themeProvider.textPrimary,
                         ),
                       ),
               ),
@@ -300,11 +324,14 @@ class SongListBody extends StatelessWidget {
                       ? FontWeight.bold
                       : FontWeight.normal,
                   color: isCurrentSong
-                      ? AppColors.primaryColor
-                      : AppColors.textDarkThemeColor,
+                      ? themeProvider.primaryColor
+                      : themeProvider.textPrimary,
                 ),
               ),
-              subtitle: Text(song.author),
+              subtitle: Text(
+                song.author,
+                style: TextStyle(fontWeight: FontWeight.normal),
+              ),
               trailing: Icon(
                 isCurrentSong && musicProvider.isPlaying
                     ? Icons.pause
@@ -328,13 +355,17 @@ class SongListBody extends StatelessWidget {
 Widget _buildHorizontalAlbumList(
   BuildContext context,
   List<Album> albums,
-  MusicPlayerProvider musicProvider, {
+  MusicPlayerProvider musicProvider,
+  ThemeProvider themeProvider, {
   required String title,
 }) {
   if (albums.isEmpty) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Text("Không có dữ liệu.", style: TextStyle(color: Colors.grey)),
+      child: Text(
+        "Không có dữ liệu.",
+        style: TextStyle(color: themeProvider.textPrimary),
+      ),
     );
   }
 
@@ -354,7 +385,7 @@ Widget _buildHorizontalAlbumList(
             //   onTap: () => print("Xem tất cả $title"),
             //   child: const Text(
             //     "Xem tất cả >",
-            //     style: TextStyle(color: Colors.grey),
+            //     style: TextStyle(color: themeProvider.grey),
             //   ),
             // ),
           ],
@@ -373,7 +404,10 @@ Widget _buildHorizontalAlbumList(
               imagePath: album.albumImgUrl,
               title: album.albumName,
               onPressed: () {
-                print("Mở album: ${album.albumName}");
+                context.pushNamed(
+                  'album_detail',
+                  pathParameters: {'id': album.id!},
+                );
               },
             );
           },
@@ -401,47 +435,56 @@ class _BannerSliderState extends State<BannerSlider> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        SizedBox(
-          height: 200,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: banners.length,
-            onPageChanged: (index) => setState(() => _currentPage = index),
-            itemBuilder: (context, index) {
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  image: DecorationImage(
-                    image: AssetImage(banners[index]),
-                    fit: BoxFit.cover,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return Stack(
+          children: [
+            SizedBox(
+              height: 200,
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: banners.length,
+                onPageChanged: (index) => setState(() => _currentPage = index),
+                itemBuilder: (context, index) {
+                  return Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      image: DecorationImage(
+                        image: AssetImage(banners[index]),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              bottom: 16,
+              right: 24,
+              child: Row(
+                children: List.generate(
+                  banners.length,
+                  (index) => Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: _currentPage == index ? 12 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _currentPage == index
+                          ? themeProvider.whiteColor
+                          : themeProvider.lightGreyColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ),
-        Positioned(
-          bottom: 8,
-          right: 24,
-          child: Row(
-            children: List.generate(
-              banners.length,
-              (index) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: _currentPage == index ? 12 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: _currentPage == index ? Colors.white : Colors.grey,
-                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -461,45 +504,49 @@ class RecentItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: 140,
-        margin: const EdgeInsets.only(right: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: imagePath.isNotEmpty
-                  ? Image.network(
-                      imagePath,
-                      height: 120,
-                      width: 140,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      height: 120,
-                      width: 140,
-                      color: Colors.grey[800],
-                      child: const Icon(
-                        Icons.music_note,
-                        color: AppColors.textDarkThemeColor,
-                      ),
-                    ),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            width: 140,
+            margin: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: imagePath.isNotEmpty
+                      ? Image.network(
+                          imagePath,
+                          height: 120,
+                          width: 140,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          height: 120,
+                          width: 140,
+                          color: themeProvider.lightGreyColor,
+                          child: Icon(
+                            Icons.music_note,
+                            color: themeProvider.textPrimary,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: themeProvider.whiteColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

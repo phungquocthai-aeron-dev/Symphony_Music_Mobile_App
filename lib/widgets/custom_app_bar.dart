@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
-  const CustomAppBar({super.key, required this.title});
+  final User? currentUser;
+
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    required this.currentUser,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(100);
@@ -33,9 +40,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   onTap: () => Scaffold.of(context).openDrawer(),
                   child: CircleAvatar(
                     radius: 17,
-                    backgroundImage: const AssetImage(
-                      'assets/user_avatars/user_avatar.jpg',
-                    ),
+                    backgroundImage: NetworkImage(currentUser!.avatarUrl),
                     backgroundColor: Colors.grey[300],
                   ),
                 ),
