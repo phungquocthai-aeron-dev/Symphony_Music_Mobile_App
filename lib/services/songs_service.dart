@@ -112,20 +112,13 @@ class SongsService {
     }
   }
 
-  Future<List<Song>> fetchSongs({bool filteredByUser = false}) async {
+  Future<List<Song>> fetchSongs() async {
     final List<Song> songs = [];
 
     try {
       final pb = await getPocketbaseInstance();
-      final userId = pb.authStore.record?.id;
 
-      final songModels = await pb
-          .collection('songs')
-          .getFullList(
-            filter: filteredByUser && userId != null
-                ? "userId='$userId'"
-                : null,
-          );
+      final songModels = await pb.collection('songs').getFullList();
 
       for (final record in songModels) {
         songs.add(

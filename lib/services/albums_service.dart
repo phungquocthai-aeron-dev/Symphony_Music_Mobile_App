@@ -10,19 +10,13 @@ class AlbumsService {
     return pb.files.getUrl(record, fileName).toString();
   }
 
-  Future<List<Album>> fetchAlbums({bool filteredByUser = false}) async {
+  Future<List<Album>> fetchAlbums() async {
     final List<Album> albums = [];
+
     try {
       final pb = await getPocketbaseInstance();
-      final userId = pb.authStore.record?.id;
 
-      final albumModels = await pb
-          .collection('albums')
-          .getFullList(
-            filter: filteredByUser && userId != null
-                ? "userId='$userId'"
-                : null,
-          );
+      final albumModels = await pb.collection('albums').getFullList();
 
       for (final record in albumModels) {
         albums.add(
@@ -32,6 +26,7 @@ class AlbumsService {
           ),
         );
       }
+
       return albums;
     } catch (error) {
       print('Error fetching albums: $error');

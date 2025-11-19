@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import '../models/singer.dart';
 import '../services/singers_service.dart';
-import 'package:collection/collection.dart';
 
 class SingersManager with ChangeNotifier {
   final SingersService _singersService = SingersService();

@@ -48,7 +48,7 @@ class _EditAlbumScreenState extends State<EditAlbumScreen> {
 
       singersManager.fetchSingers();
 
-      await songsManager.fetchSongs(filteredByUser: false);
+      await songsManager.fetchSongs();
       _ownerSongs = await songsManager.findSongsByOwnerSinger();
 
       setState(() => _loadingSongs = false);

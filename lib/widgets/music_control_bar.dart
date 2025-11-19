@@ -79,21 +79,15 @@ class _SongImage extends StatelessWidget {
         height: 40,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          image:
-              "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl"
-                  .isNotEmpty
+          image: song.songImgUrl.isNotEmpty
               ? DecorationImage(
-                  image: NetworkImage(
-                    "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl",
-                  ),
+                  image: NetworkImage(song.songImgUrl),
                   fit: BoxFit.cover,
                 )
               : null,
           color: Colors.grey[300],
         ),
-        child:
-            "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl"
-                .isEmpty
+        child: song.songImgUrl.isEmpty
             ? Icon(Icons.music_note, color: Colors.grey[600])
             : null,
       ),

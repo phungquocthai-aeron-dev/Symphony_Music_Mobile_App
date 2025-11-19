@@ -11,8 +11,8 @@ class SongsManager with ChangeNotifier {
 
   int get songCount => _songs.length;
 
-  Future<void> fetchSongs({bool filteredByUser = false}) async {
-    _songs = await _songsService.fetchSongs(filteredByUser: filteredByUser);
+  Future<void> fetchSongs() async {
+    _songs = await _songsService.fetchSongs();
     notifyListeners();
   }
 

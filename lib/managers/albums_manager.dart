@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../../models/album.dart';
 import '../services/albums_service.dart';
 
@@ -11,8 +12,8 @@ class AlbumsManager with ChangeNotifier {
 
   int get albumCount => _albums.length;
 
-  Future<void> fetchAlbums({bool filteredByUser = false}) async {
-    _albums = await _albumsService.fetchAlbums(filteredByUser: filteredByUser);
+  Future<void> fetchAlbums() async {
+    _albums = await _albumsService.fetchAlbums();
     notifyListeners();
   }
 
@@ -125,5 +126,20 @@ class AlbumsManager with ChangeNotifier {
       }
     }
     return success;
+  }
+
+  Future<List<Album>> findAlbumsByOwnerSinger() async {
+    final pb = await getPocketbaseInstance();
+    final userId = pb.authStore.record?.id;
+
+    if (userId == null) return [];
+
+    final singerRecord = await pb
+        .collection('singers')
+        .getFirstListItem('userId="$userId"');
+
+    final singerId = singerRecord.id;
+
+    return _albums.where((album) => album.singerId == singerId).toList();
   }
 }

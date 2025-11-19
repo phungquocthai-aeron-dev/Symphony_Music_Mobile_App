@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/models/song.dart';
 import '../../managers/songs_manager.dart';
 import 'user_song_list_tile.dart';
 
@@ -13,11 +14,11 @@ class UserSongsScreen extends StatefulWidget {
 
 class _UserSongsScreenState extends State<UserSongsScreen> {
   bool _isLoading = false;
+  List<Song> _ownerSongs = [];
 
   @override
   void initState() {
     super.initState();
-    // Load songs khi màn hình được khởi tạo
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadSongs();
     });
@@ -25,10 +26,18 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
 
   Future<void> _loadSongs() async {
     setState(() => _isLoading = true);
-    await context.read<SongsManager>().fetchSongs(filteredByUser: true);
-    if (mounted) {
-      setState(() => _isLoading = false);
-    }
+
+    final songsManager = context.read<SongsManager>();
+
+    await songsManager.fetchSongs();
+    final ownerSongs = await songsManager.findSongsByOwnerSinger();
+
+    if (!mounted) return;
+
+    setState(() {
+      _ownerSongs = ownerSongs;
+      _isLoading = false;
+    });
   }
 
   @override
@@ -41,9 +50,8 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
             icon: const Icon(Icons.add),
             onPressed: () async {
               final result = await context.push('/my-songs/new');
-              // Refresh nếu có bài hát mới được thêm
               if (result == true) {
-                _loadSongs();
+                _loadSongs(); // refresh lại
               }
             },
           ),
@@ -51,27 +59,19 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Consumer<SongsManager>(
-              builder: (context, songsManager, child) {
-                final songs = songsManager.songs;
-
-                if (songs.isEmpty) {
-                  return const Center(child: Text('Chưa có bài hát nào'));
-                }
-
-                return RefreshIndicator(
-                  onRefresh: _loadSongs,
-                  child: ListView.builder(
-                    itemCount: songs.length,
-                    itemBuilder: (_, i) => Column(
-                      children: [
-                        UserSongListTile(song: songs[i]),
-                        const Divider(),
-                      ],
-                    ),
-                  ),
-                );
-              },
+          : _ownerSongs.isEmpty
+          ? const Center(child: Text('Bạn chưa đăng bài hát nào'))
+          : RefreshIndicator(
+              onRefresh: _loadSongs,
+              child: ListView.builder(
+                itemCount: _ownerSongs.length,
+                itemBuilder: (_, i) => Column(
+                  children: [
+                    UserSongListTile(song: _ownerSongs[i]),
+                    const Divider(),
+                  ],
+                ),
+              ),
             ),
     );
   }
