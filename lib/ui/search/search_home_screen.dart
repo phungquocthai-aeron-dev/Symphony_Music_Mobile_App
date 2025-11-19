@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/core/constants.dart';
 import 'package:symphony_music_app/managers/categories_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class SearchHomeScreen extends StatefulWidget {
   const SearchHomeScreen({super.key});
@@ -26,26 +26,32 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.blackColor,
-      body: SafeArea(
-        child: FutureBuilder(
-          future: _fetchCategoriesFuture,
-          builder: (ctx, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              );
-            }
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return Scaffold(
+          backgroundColor: themeProvider.blackColor,
+          body: SafeArea(
+            child: FutureBuilder(
+              future: _fetchCategoriesFuture,
+              builder: (ctx, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: themeProvider.whiteColor,
+                    ),
+                  );
+                }
 
-            return RefreshIndicator(
-              onRefresh: () =>
-                  context.read<CategoriesManager>().fetchCategories(),
-              child: const SearchHomeBody(),
-            );
-          },
-        ),
-      ),
+                return RefreshIndicator(
+                  onRefresh: () =>
+                      context.read<CategoriesManager>().fetchCategories(),
+                  child: const SearchHomeBody(),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -55,8 +61,8 @@ class SearchHomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<CategoriesManager>(
-      builder: (context, categoriesManager, _) {
+    return Consumer2<CategoriesManager, ThemeProvider>(
+      builder: (context, categoriesManager, themeProvider, _) {
         final categories = categoriesManager.categories;
 
         return SingleChildScrollView(
@@ -76,17 +82,17 @@ class SearchHomeBody extends StatelessWidget {
                     vertical: 16,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.darkGreyColor,
+                    color: themeProvider.darkGreyColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
-                    children: const [
-                      Icon(Icons.search, color: AppColors.greyColor),
+                    children: [
+                      Icon(Icons.search, color: themeProvider.lightGreyColor),
                       SizedBox(width: 8),
                       Text(
                         'Bạn muốn nghe gì?',
                         style: TextStyle(
-                          color: AppColors.greyColor,
+                          color: themeProvider.lightGreyColor,
                           fontSize: 16,
                         ),
                       ),
@@ -117,7 +123,7 @@ class SearchHomeBody extends StatelessWidget {
                         //   onTap: () => print("Xem bài hát mới"),
                         //   child: Text(
                         //     "Xem tất cả >",
-                        //     style: TextStyle(color: Colors.grey),
+                        //     style: TextStyle(color: themeProvider.grey),
                         //   ),
                         // ),
                       ],
@@ -134,10 +140,12 @@ class SearchHomeBody extends StatelessWidget {
                         final newSongs = songsManager.getNewSongs(10);
 
                         if (newSongs.isEmpty) {
-                          return const Center(
+                          return Center(
                             child: Text(
                               "Chưa có bài hát mới",
-                              style: TextStyle(color: Colors.grey),
+                              style: TextStyle(
+                                color: themeProvider.lightGreyColor,
+                              ),
                             ),
                           );
                         }
@@ -180,12 +188,12 @@ class SearchHomeBody extends StatelessWidget {
               const SizedBox(height: 16),
 
               if (categories.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: Text(
                       "Không có danh mục nào.",
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: themeProvider.lightGreyColor),
                     ),
                   ),
                 )
@@ -198,7 +206,6 @@ class SearchHomeBody extends StatelessWidget {
                       categories.indexOf(category),
                     );
                     return _buildBox(category.categoryName, color, () {
-                      print("IDDDDDDDD ${category.id}");
                       context.goNamed(
                         'search_screen',
                         extra: {'selectedCategoryId': category.id},
@@ -215,7 +222,7 @@ class SearchHomeBody extends StatelessWidget {
               //   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               // ),
               // const SizedBox(height: 16),
-              // _buildBox("Top Hits 2025", Colors.redAccent, () {}),
+              // _buildBox("Top Hits 2025", themeProvider.redAccent, () {}),
               const SizedBox(height: 52),
             ],
           ),
@@ -244,27 +251,31 @@ class SearchHomeBody extends StatelessWidget {
   }
 
   Widget _buildBox(String text, Color color, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 150,
-        height: 80,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textDarkThemeColor,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 150,
+            height: 80,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              text,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -283,46 +294,50 @@ class RecentItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: 140,
-        margin: const EdgeInsets.only(right: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: imagePath.isNotEmpty
-                  ? Image.network(
-                      imagePath,
-                      height: 120,
-                      width: 140,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      height: 120,
-                      width: 140,
-                      color: Colors.grey[800],
-                      child: const Icon(
-                        Icons.music_note,
-                        color: AppColors.textDarkThemeColor,
-                      ),
-                    ),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            width: 140,
+            margin: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: imagePath.isNotEmpty
+                      ? Image.network(
+                          imagePath,
+                          height: 120,
+                          width: 140,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          height: 120,
+                          width: 140,
+                          color: Colors.grey[800],
+                          child: Icon(
+                            Icons.music_note,
+                            color: themeProvider.textPrimary,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: themeProvider.whiteColor,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 2,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

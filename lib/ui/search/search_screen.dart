@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:symphony_music_app/core/constants.dart';
 import 'package:symphony_music_app/managers/categories_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -58,45 +58,51 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.blackColor,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.goNamed('search_home'),
-        ),
-        title: TextField(
-          controller: _searchController,
-          style: const TextStyle(color: AppColors.textDarkThemeColor),
-          decoration: const InputDecoration(
-            hintText: 'Tìm kiếm...',
-            hintStyle: TextStyle(color: AppColors.textDarkThemeColor),
-            border: InputBorder.none,
-          ),
-        ),
-      ),
-      body: FutureBuilder(
-        future: _fetchFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: Colors.white),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: _fetchAllData,
-            child: SearchResultsBody(
-              controller: _searchController,
-              selectedCategory: _selectedCategory,
-              sortAscending: _sortAscending,
-              onCategoryChanged: (value) =>
-                  setState(() => _selectedCategory = value),
-              onSortToggle: () =>
-                  setState(() => _sortAscending = !_sortAscending),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: themeProvider.blackColor,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.goNamed('search_home'),
             ),
-          );
-        },
-      ),
+            title: TextField(
+              controller: _searchController,
+              style: TextStyle(color: themeProvider.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Tìm kiếm...',
+                hintStyle: TextStyle(color: themeProvider.textPrimary),
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+          body: FutureBuilder(
+            future: _fetchFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Center(
+                  child: CircularProgressIndicator(
+                    color: themeProvider.whiteColor,
+                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: _fetchAllData,
+                child: SearchResultsBody(
+                  controller: _searchController,
+                  selectedCategory: _selectedCategory,
+                  sortAscending: _sortAscending,
+                  onCategoryChanged: (value) =>
+                      setState(() => _selectedCategory = value),
+                  onSortToggle: () =>
+                      setState(() => _sortAscending = !_sortAscending),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -122,11 +128,12 @@ class SearchResultsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final query = controller.text.toLowerCase().trim();
 
-    return Consumer4<
+    return Consumer5<
       SongsManager,
       SingersManager,
       AlbumsManager,
-      MusicPlayerProvider
+      MusicPlayerProvider,
+      ThemeProvider
     >(
       builder:
           (
@@ -135,6 +142,7 @@ class SearchResultsBody extends StatelessWidget {
             singersManager,
             albumsManager,
             musicProvider,
+            themeProvider,
             _,
           ) {
             // Lọc dữ liệu theo từ khóa
@@ -146,10 +154,10 @@ class SearchResultsBody extends StatelessWidget {
               length: 3,
               child: Column(
                 children: [
-                  const TabBar(
-                    labelColor: AppColors.textDarkThemeColor,
-                    unselectedLabelColor: AppColors.greyColor,
-                    indicatorColor: AppColors.primaryColor,
+                  TabBar(
+                    labelColor: themeProvider.textPrimary,
+                    unselectedLabelColor: themeProvider.lightGreyColor,
+                    indicatorColor: themeProvider.primaryColor,
                     tabs: [
                       Tab(text: 'Bài hát'),
                       Tab(text: 'Ca sĩ'),
@@ -206,177 +214,236 @@ class SongsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return songs.isEmpty
-        ? const Center(child: Text("Không có bài hát"))
-        : Column(
-            children: [
-              // === BỘ LỌC + SẮP XẾP ===
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Consumer2<SongsManager, CategoriesManager>(
-                        builder: (context, songsManager, categoriesManager, _) {
-                          final allCategoryIds = songsManager
-                              .getActiveSongs()
-                              .expand((s) => s.categoryIds)
-                              .where((id) => id.isNotEmpty)
-                              .toSet()
-                              .toList();
-
-                          return DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              isExpanded: true,
-                              hint: const Text(
-                                "Tất cả danh mục",
-                                style: TextStyle(color: Colors.white70),
-                              ),
-                              value: selectedCategory,
-                              dropdownColor: AppColors.blackColor,
-                              style: const TextStyle(color: Colors.white),
-                              items: [
-                                const DropdownMenuItem(
-                                  value: null,
-                                  child: Text("Tất cả danh mục"),
-                                ),
-                                ...allCategoryIds.map((catId) {
-                                  final catName = categoriesManager
-                                      .getCategoryNameById(catId);
-                                  return DropdownMenuItem(
-                                    value: catId,
-                                    child: Text(catName ?? "Danh mục trống"),
-                                  );
-                                }),
-                              ],
-                              onChanged: onCategoryChanged,
-                            ),
-                          );
-                        },
-                      ),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return songs.isEmpty
+            ? const Center(child: Text("Không có bài hát"))
+            : Column(
+                children: [
+                  // === BỘ LỌC + SẮP XẾP ===
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    const SizedBox(width: 12),
-                    IconButton(
-                      icon: Icon(
-                        sortAscending
-                            ? Icons.arrow_upward
-                            : Icons.arrow_downward,
-                        color: Colors.white,
-                      ),
-                      onPressed: onSortToggle,
-                      tooltip: sortAscending ? "Tăng dần" : "Giảm dần",
-                    ),
-                  ],
-                ),
-              ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child:
+                              Consumer3<
+                                SongsManager,
+                                CategoriesManager,
+                                ThemeProvider
+                              >(
+                                builder:
+                                    (
+                                      context,
+                                      songsManager,
+                                      categoriesManager,
+                                      themeProvider,
+                                      _,
+                                    ) {
+                                      final allCategoryIds = songsManager
+                                          .getActiveSongs()
+                                          .expand((s) => s.categoryIds)
+                                          .where((id) => id.isNotEmpty)
+                                          .toSet()
+                                          .toList();
 
-              // === DANH SÁCH BÀI HÁT ===
-              Expanded(
-                child: Consumer2<SongsManager, MusicPlayerProvider>(
-                  builder: (context, songsManager, musicProvider, _) {
-                    var filtered = songsManager.getActiveSongs().where((s) {
-                      final matchesQuery =
-                          query.isEmpty ||
-                          s.songName.toLowerCase().contains(query) ||
-                          s.author.toLowerCase().contains(query);
-                      final matchesCategory =
-                          selectedCategory == null ||
-                          s.categoryIds.contains(selectedCategory);
-                      return matchesQuery && matchesCategory;
-                    }).toList();
-
-                    filtered.sort(
-                      (a, b) => sortAscending
-                          ? a.totalListens.compareTo(b.totalListens)
-                          : b.totalListens.compareTo(a.totalListens),
-                    );
-
-                    return ListView.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final song = filtered[index];
-                        final isCurrent =
-                            musicProvider.currentSong?.id == song.id;
-
-                        return ListTile(
-                          leading: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              image: song.songImgUrl.isNotEmpty
-                                  ? DecorationImage(
-                                      image: NetworkImage(song.songImgUrl),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : null,
-                              color: Colors.blue[100],
-                            ),
-                            child: song.songImgUrl.isEmpty
-                                ? const Icon(
-                                    Icons.music_note,
-                                    color: AppColors.primaryColor,
-                                  )
-                                : (isCurrent && musicProvider.isPlaying)
-                                ? Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withOpacity(0.5),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Icon(
-                                      Icons.volume_up,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          title: Text(
-                            song.songName,
-                            style: TextStyle(
-                              fontWeight: isCurrent
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              color: isCurrent
-                                  ? AppColors.primaryColor
-                                  : AppColors.textDarkThemeColor,
-                            ),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(song.author),
-                              Text(
-                                '${song.totalListens} lượt nghe',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                ),
+                                      return DropdownButtonHideUnderline(
+                                        child: DropdownButton<String>(
+                                          isExpanded: true,
+                                          hint: Text(
+                                            "Tất cả danh mục",
+                                            style: TextStyle(
+                                              color: themeProvider.textPrimary,
+                                            ),
+                                          ),
+                                          value: selectedCategory,
+                                          dropdownColor:
+                                              themeProvider.blackColor,
+                                          style: TextStyle(
+                                            color: themeProvider.whiteColor,
+                                          ),
+                                          items: [
+                                            const DropdownMenuItem(
+                                              value: null,
+                                              child: Text("Tất cả danh mục"),
+                                            ),
+                                            ...allCategoryIds.map((catId) {
+                                              final catName = categoriesManager
+                                                  .getCategoryNameById(catId);
+                                              return DropdownMenuItem(
+                                                value: catId,
+                                                child: Text(
+                                                  catName ?? "Danh mục trống",
+                                                ),
+                                              );
+                                            }),
+                                          ],
+                                          onChanged: onCategoryChanged,
+                                        ),
+                                      );
+                                    },
                               ),
-                            ],
+                        ),
+                        const SizedBox(width: 12),
+                        IconButton(
+                          icon: Icon(
+                            sortAscending
+                                ? Icons.arrow_upward
+                                : Icons.arrow_downward,
+                            color: themeProvider.whiteColor,
                           ),
-                          trailing: Icon(
-                            isCurrent && musicProvider.isPlaying
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                          ),
-                          onTap: () {
-                            if (isCurrent) {
-                              musicProvider.togglePlayPause();
-                            } else {
-                              musicProvider.playSong(song);
-                            }
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
+                          onPressed: onSortToggle,
+                          tooltip: sortAscending ? "Tăng dần" : "Giảm dần",
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // === DANH SÁCH BÀI HÁT ===
+                  Expanded(
+                    child:
+                        Consumer3<
+                          SongsManager,
+                          MusicPlayerProvider,
+                          ThemeProvider
+                        >(
+                          builder:
+                              (
+                                context,
+                                songsManager,
+                                musicProvider,
+                                themeProvider,
+                                _,
+                              ) {
+                                var filtered = songsManager
+                                    .getActiveSongs()
+                                    .where((s) {
+                                      final matchesQuery =
+                                          query.isEmpty ||
+                                          s.songName.toLowerCase().contains(
+                                            query,
+                                          ) ||
+                                          s.author.toLowerCase().contains(
+                                            query,
+                                          );
+                                      final matchesCategory =
+                                          selectedCategory == null ||
+                                          s.categoryIds.contains(
+                                            selectedCategory,
+                                          );
+                                      return matchesQuery && matchesCategory;
+                                    })
+                                    .toList();
+
+                                filtered.sort(
+                                  (a, b) => sortAscending
+                                      ? a.totalListens.compareTo(b.totalListens)
+                                      : b.totalListens.compareTo(
+                                          a.totalListens,
+                                        ),
+                                );
+
+                                return ListView.builder(
+                                  itemCount: filtered.length,
+                                  itemBuilder: (context, index) {
+                                    final song = filtered[index];
+                                    final isCurrent =
+                                        musicProvider.currentSong?.id ==
+                                        song.id;
+
+                                    return ListTile(
+                                      leading: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          image: song.songImgUrl.isNotEmpty
+                                              ? DecorationImage(
+                                                  image: NetworkImage(
+                                                    song.songImgUrl,
+                                                  ),
+                                                  fit: BoxFit.cover,
+                                                )
+                                              : null,
+                                          color: themeProvider.primaryColor,
+                                        ),
+                                        child: song.songImgUrl.isEmpty
+                                            ? Icon(
+                                                Icons.music_note,
+                                                color:
+                                                    themeProvider.primaryColor,
+                                              )
+                                            : (isCurrent &&
+                                                  musicProvider.isPlaying)
+                                            ? Container(
+                                                decoration: BoxDecoration(
+                                                  color: themeProvider
+                                                      .blackColor
+                                                      .withOpacity(0.5),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Icon(
+                                                  Icons.volume_up,
+                                                  color:
+                                                      themeProvider.whiteColor,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      title: Text(
+                                        song.songName,
+                                        style: TextStyle(
+                                          fontWeight: isCurrent
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
+                                          color: isCurrent
+                                              ? themeProvider.primaryColor
+                                              : themeProvider.textPrimary,
+                                        ),
+                                      ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(song.author),
+                                          Text(
+                                            '${song.totalListens} lượt nghe',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color:
+                                                  themeProvider.lightGreyColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      trailing: Icon(
+                                        isCurrent && musicProvider.isPlaying
+                                            ? Icons.pause
+                                            : Icons.play_arrow,
+                                      ),
+                                      onTap: () {
+                                        if (isCurrent) {
+                                          musicProvider.togglePlayPause();
+                                        } else {
+                                          musicProvider.playSong(song);
+                                        }
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                        ),
+                  ),
+                ],
+              );
+      },
+    );
   }
 }
 
@@ -409,7 +476,12 @@ class SingersTab extends StatelessWidget {
                     imagePath: singer.avatarUrl,
                     title: singer.stageName,
                     circle: true,
-                    onPressed: () {},
+                    onPressed: () {
+                      context.goNamed(
+                        "singer_detail",
+                        pathParameters: {'id': singer.id.toString()},
+                      );
+                    },
                   );
                 },
               ),
@@ -446,7 +518,12 @@ class AlbumsTab extends StatelessWidget {
                   return RecentItem(
                     imagePath: album.albumImgUrl,
                     title: album.albumName,
-                    onPressed: () {},
+                    onPressed: () {
+                      context.pushNamed(
+                        'album_detail',
+                        pathParameters: {'id': album.id!},
+                      );
+                    },
                   );
                 },
               ),
@@ -472,62 +549,66 @@ class RecentItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        margin: const EdgeInsets.only(right: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            circle == true
-                ? ClipOval(
-                    child: Image.network(
-                      imagePath,
-                      height: 105,
-                      width: 120,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 120,
-                        width: 120,
-                        color: Colors.grey[800],
-                        child: const Icon(
-                          Icons.person,
-                          color: AppColors.textDarkThemeColor,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            margin: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                circle == true
+                    ? ClipOval(
+                        child: Image.network(
+                          imagePath,
+                          height: 105,
+                          width: 120,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            height: 120,
+                            width: 120,
+                            color: themeProvider.lightGreyColor,
+                            child: Icon(
+                              Icons.person,
+                              color: themeProvider.textPrimary,
+                            ),
+                          ),
+                        ),
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          imagePath,
+                          height: 120,
+                          width: 140,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            height: 120,
+                            width: 140,
+                            color: themeProvider.lightGreyColor,
+                            child: Icon(
+                              Icons.album,
+                              color: themeProvider.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      imagePath,
-                      height: 120,
-                      width: 140,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 120,
-                        width: 140,
-                        color: Colors.grey[800],
-                        child: const Icon(
-                          Icons.album,
-                          color: AppColors.textDarkThemeColor,
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: themeProvider.whiteColor,
                   ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
