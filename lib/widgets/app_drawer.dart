@@ -41,6 +41,23 @@ class AppDrawer extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
+            leading: const Icon(Icons.favorite),
+            title: const Text("Bài hát yêu thích"),
+            onTap: () {
+              context.push('/favorite');
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.playlist_play),
+            title: const Text("Playlist"),
+            onTap: () {
+              context.push('/library');
+            },
+          ),
+
+          const Divider(),
+          ListTile(
             leading: const Icon(Icons.color_lens),
             title: const Text("Chọn màu chủ đạo"),
             onTap: () {
