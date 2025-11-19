@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'login_screen.dart';
-import 'signup_screen.dart';
 import 'package:symphony_music_app/core/constants.dart';
 
 class AuthScreen extends StatelessWidget {
@@ -19,23 +17,24 @@ class AuthScreen extends StatelessWidget {
             children: [
               // Logo
               Container(
-                width: 80,
-                height: 80,
+                width: 160,
+                height: 160,
                 decoration: const BoxDecoration(
                   color: AppColors.whiteColor,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.music_note,
-                  size: 50,
-                  color: AppColors.blackColor,
+                child: Image.asset(
+                  'assets/other_images/app_icon.png',
+                  width: 240,
+                  height: 240,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 40),
 
               // Tiêu đề
               const Text(
-                'Hàng triệu bài hát.',
+                'Hàng triệu bài hát',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -44,7 +43,7 @@ class AuthScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const Text(
-                'Miễn phí trên Groovy.',
+                'Miễn phí trên Groovy',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
