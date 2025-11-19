@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/playlist.dart';
 import '../../models/song.dart';
 import '../../providers/music_player_provider.dart';
@@ -19,6 +20,8 @@ class PlaylistSongsScreen extends StatefulWidget {
 
 class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   final SongsService _songsService = SongsService();
+  ThemeProvider get theme => context.watch<ThemeProvider>();
+
   List<Song> playlistSongs = [];
   List<Song> filteredSongs = [];
   bool isLoading = true;
@@ -160,7 +163,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                   await _refreshSongs();
                 },
               ),
-              const Divider(color: Colors.white24),
+              Divider(color: theme.lightGreyColor),
               ListTile(
                 leading: const Icon(Icons.edit, color: Colors.white),
                 title: const Text(
@@ -206,7 +209,6 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.black,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -215,13 +217,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
             backgroundColor: const Color(0xFF1E3163),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF0D47A1), Colors.black],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
+                decoration: BoxDecoration(gradient: theme.backgroundGradient),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 60, left: 16, right: 16),
                   child: Column(
@@ -229,8 +225,8 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                     children: [
                       Text(
                         widget.playlist.playlistName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: theme.textPrimary,
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                         ),
@@ -238,7 +234,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                       const SizedBox(height: 6),
                       Text(
                         "${playlistSongs.length} bài hát",
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(color: theme.textPrimary),
                       ),
                       const Spacer(),
                       Row(
@@ -259,11 +255,11 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                           const SizedBox(width: 8),
                           CircleAvatar(
                             radius: 25,
-                            backgroundColor: Colors.greenAccent,
+                            backgroundColor: theme.primaryColor,
                             child: IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.play_arrow,
-                                color: Colors.black,
+                                color: theme.blackColor,
                               ),
                               onPressed: () {
                                 if (filteredSongs.isNotEmpty) {
@@ -286,13 +282,13 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
               padding: const EdgeInsets.all(16.0),
               child: TextField(
                 onChanged: _filterSongs,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textPrimary),
                 decoration: InputDecoration(
                   hintText: "Tìm kiếm bài hát",
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                  hintStyle: TextStyle(color: theme.textPrimary),
+                  prefixIcon: Icon(Icons.search, color: theme.whiteColor),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.1),
+                  fillColor: theme.darkGreyColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide.none,
@@ -314,8 +310,10 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
               : SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final song = filteredSongs[index];
+                    final isCurrentSong =
+                        musicProvider.currentSong?.id == song.id;
                     return Card(
-                      color: Colors.grey[900],
+                      color: theme.darkGreyColor,
                       margin: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 4,
@@ -343,17 +341,21 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                         ),
                         title: Text(
                           song.songName,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            fontWeight: isCurrentSong
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isCurrentSong
+                                ? theme.primaryColor
+                                : theme.textPrimary,
+                          ),
                         ),
                         subtitle: Text(
                           song.author,
                           style: const TextStyle(color: Colors.white54),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
-                            Icons.more_vert,
-                            color: Colors.white70,
-                          ),
+                          icon: Icon(Icons.more_vert, color: theme.whiteColor),
                           onPressed: () => showSongOptions(context, song),
                         ),
                         onTap: () {

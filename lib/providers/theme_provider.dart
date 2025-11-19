@@ -48,4 +48,12 @@ class ThemeProvider with ChangeNotifier {
     _isDarkMode = !_isDarkMode;
     notifyListeners();
   }
+
+  LinearGradient get backgroundGradient {
+    return LinearGradient(
+      colors: [primaryColor, _isDarkMode ? Colors.black : Colors.white],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    );
+  }
 }

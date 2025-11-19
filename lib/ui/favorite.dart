@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/models/user.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/song.dart';
 import '../../providers/music_player_provider.dart';
 import '../../services/favorites_service.dart';
@@ -17,6 +18,7 @@ class FavoriteSongsScreen extends StatefulWidget {
 
 class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
   final FavoritesService _favoritesService = FavoritesService();
+  ThemeProvider get theme => context.watch<ThemeProvider>();
   late AuthManager _authManager;
   List<Song> favoriteSongs = [];
   List<Song> filteredSongs = [];
@@ -214,90 +216,152 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: RefreshIndicator(
-          onRefresh: _loadFavorites,
-          color: Colors.greenAccent,
-          child: CustomScrollView(
-            slivers: [
-              /// AppBar
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: 200,
-                backgroundColor: const Color(0xFF1E3163),
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF0D47A1), Colors.black],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: RefreshIndicator(
+              onRefresh: _loadFavorites,
+              color: themeProvider.primaryColor,
+              child: CustomScrollView(
+                slivers: [
+                  /// AppBar
+                  SliverAppBar(
+                    pinned: true,
+                    expandedHeight: 200,
+                    backgroundColor: themeProvider.primaryColor,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: Container(
+                        decoration: BoxDecoration(
+                          gradient: themeProvider.backgroundGradient,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            top: 60,
+                            left: 16,
+                            right: 16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Bài hát đã thích",
+                                style: TextStyle(
+                                  color: themeProvider.textPrimary,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                "${favoriteSongs.length} bài hát",
+                                style: TextStyle(
+                                  color: themeProvider.textPrimary,
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      musicProvider.playModeIcon,
+                                      color: musicProvider.playModeColor,
+                                    ),
+                                    onPressed: () {
+                                      final provider = context
+                                          .read<MusicPlayerProvider>();
+                                      showPlayModeModalinFavorite(
+                                        context,
+                                        provider,
+                                      );
+                                    },
+                                  ),
+
+                                  const SizedBox(width: 8),
+
+                                  CircleAvatar(
+                                    radius: 25,
+                                    backgroundColor: themeProvider.primaryColor,
+                                    child: IconButton(
+                                      icon: Icon(
+                                        Icons.play_arrow,
+                                        color: themeProvider.darkGreyColor,
+                                      ),
+                                      onPressed: () {
+                                        final player = context
+                                            .read<MusicPlayerProvider>();
+
+                                        if (filteredSongs.isNotEmpty) {
+                                          player.updatePlaylist(filteredSongs);
+                                          player.playSong(filteredSongs.first);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
+                  ),
+
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: 60,
-                        left: 16,
-                        right: 16,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          const Text(
-                            "Bài hát đã thích",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: TextField(
+                              onChanged: filterSongs,
+                              decoration: InputDecoration(
+                                hintText: "Tìm trong mục Bài hát đã thích",
+                                prefixIcon: Icon(
+                                  Icons.search,
+                                  color: themeProvider.textPrimary,
+                                ),
+                                hintStyle: TextStyle(
+                                  color: themeProvider.textPrimary,
+                                ),
+                                filled: true,
+                                fillColor: Colors.white.withOpacity(0.1),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                              style: TextStyle(
+                                color: themeProvider.textPrimary,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            "${favoriteSongs.length} bài hát",
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          const Spacer(),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  musicProvider.playModeIcon,
-                                  color: musicProvider.playModeColor,
-                                ),
-                                onPressed: () {
-                                  final provider = context
-                                      .read<MusicPlayerProvider>();
-                                  showPlayModeModalinFavorite(
-                                    context,
-                                    provider,
-                                  );
-                                },
+                          const SizedBox(width: 10),
+                          PopupMenuButton<String>(
+                            color: Colors.black87,
+                            icon: Icon(
+                              Icons.sort,
+                              color: themeProvider.primaryColor,
+                            ),
+                            onSelected: sortSongs,
+                            itemBuilder: (context) => [
+                              const PopupMenuItem(
+                                value: "Tên bài hát",
+                                child: Text("Tên bài hát"),
                               ),
-
-                              const SizedBox(width: 8),
-
-                              CircleAvatar(
-                                radius: 25,
-                                backgroundColor: Colors.greenAccent,
-                                child: IconButton(
-                                  icon: const Icon(
-                                    Icons.play_arrow,
-                                    color: Colors.black,
-                                  ),
-                                  onPressed: () {
-                                    final player = context
-                                        .read<MusicPlayerProvider>();
-
-                                    if (filteredSongs.isNotEmpty) {
-                                      player.updatePlaylist(filteredSongs);
-                                      player.playSong(filteredSongs.first);
-                                    }
-                                  },
-                                ),
+                              const PopupMenuItem(
+                                value: "Ca sĩ",
+                                child: Text("Ca sĩ"),
+                              ),
+                              const PopupMenuItem(
+                                value: "Ngày thêm",
+                                child: Text("Ngày thêm"),
                               ),
                             ],
                           ),
@@ -305,113 +369,75 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
                       ),
                     ),
                   ),
-                ),
-              ),
 
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          onChanged: filterSongs,
-                          decoration: InputDecoration(
-                            hintText: "Tìm trong mục Bài hát đã thích",
-                            prefixIcon: const Icon(
-                              Icons.search,
-                              color: Colors.white70,
-                            ),
-                            hintStyle: const TextStyle(color: Colors.white70),
-                            filled: true,
-                            fillColor: Colors.white.withOpacity(0.1),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(30),
-                              borderSide: BorderSide.none,
+                  /// Danh sách bài hát
+                  filteredSongs.isEmpty
+                      ? SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Text(
+                              "Không có bài hát nào.",
+                              style: TextStyle(
+                                color: themeProvider.textPrimary,
+                              ),
                             ),
                           ),
-                          style: const TextStyle(color: Colors.white),
+                        )
+                      : SliverList(
+                          delegate: SliverChildBuilderDelegate((
+                            context,
+                            index,
+                          ) {
+                            final song = filteredSongs[index];
+                            final isCurrentSong =
+                                musicProvider.currentSong?.id == song.id;
+                            return ListTile(
+                              leading: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  song.songImgUrl,
+                                  width: 50,
+                                  height: 50,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              title: Text(
+                                song.songName,
+                                style: TextStyle(
+                                  fontWeight: isCurrentSong
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: isCurrentSong
+                                      ? themeProvider.primaryColor
+                                      : themeProvider.textPrimary,
+                                ),
+                              ),
+                              subtitle: Text(
+                                song.author,
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(
+                                  Icons.more_vert,
+                                  color: Colors.white70,
+                                ),
+                                onPressed: () => showSongOptions(context, song),
+                              ),
+                              onTap: () {
+                                final player = context
+                                    .read<MusicPlayerProvider>();
+                                player.updatePlaylist(filteredSongs);
+                                player.playSong(filteredSongs[index]);
+                              },
+                            );
+                          }, childCount: filteredSongs.length),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      PopupMenuButton<String>(
-                        color: Colors.black87,
-                        icon: const Icon(Icons.sort, color: Colors.white),
-                        onSelected: sortSongs,
-                        itemBuilder: (context) => [
-                          const PopupMenuItem(
-                            value: "Tên bài hát",
-                            child: Text("Tên bài hát"),
-                          ),
-                          const PopupMenuItem(
-                            value: "Ca sĩ",
-                            child: Text("Ca sĩ"),
-                          ),
-                          const PopupMenuItem(
-                            value: "Ngày thêm",
-                            child: Text("Ngày thêm"),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
-
-              /// Danh sách bài hát
-              filteredSongs.isEmpty
-                  ? const SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Text(
-                          "Không có bài hát nào.",
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ),
-                    )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final song = filteredSongs[index];
-                        return ListTile(
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              song.songImgUrl,
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          title: Text(
-                            song.songName,
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          subtitle: Text(
-                            song.author,
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.more_vert,
-                              color: Colors.white70,
-                            ),
-                            onPressed: () => showSongOptions(context, song),
-                          ),
-                          onTap: () {
-                            final player = context.read<MusicPlayerProvider>();
-                            player.updatePlaylist(filteredSongs);
-                            player.playSong(filteredSongs[index]);
-                          },
-                        );
-                      }, childCount: filteredSongs.length),
-                    ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
