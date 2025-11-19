@@ -6,7 +6,7 @@ import '../../services/auth_service.dart';
 
 class AuthManager with ChangeNotifier {
   late final AuthService _authService;
-  User? _loggedInUser;
+  User? _loggedInUser = null;
 
   AuthManager() {
     _authService = AuthService(

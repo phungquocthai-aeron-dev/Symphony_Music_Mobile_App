@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/services/auth_service.dart';
@@ -27,28 +28,29 @@ class SongScreen extends StatefulWidget {
 
 class _SongScreenState extends State<SongScreen> {
   final _favoritesService = FavoritesService();
-  final _authService = AuthService();
+  late AuthManager _authManager;
 
-  User? _testUser;
+  User? _user;
   bool _isFavorite = false;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _authManager = context.read<AuthManager>();
     _initFavorite();
   }
 
   Future<void> _initFavorite() async {
     // Lấy user đầu tiên từ PocketBase để test
-    final user = await _authService.getFirstUser();
+    final user = await _authManager.user;
     if (user == null) {
       print("Không tìm thấy user nào trong PocketBase.");
       setState(() => _loading = false);
       return;
     }
 
-    _testUser = user;
+    _user = user;
 
     final favorites = await _favoritesService.fetchFavoritesByUser(user.id);
     final isFav = favorites.any((f) => f.songId == widget.song.id);
@@ -60,7 +62,7 @@ class _SongScreenState extends State<SongScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    if (_testUser == null ||
+    if (_user == null ||
         Provider.of<MusicPlayerProvider>(context, listen: false).currentSong ==
             null)
       return;
@@ -73,17 +75,15 @@ class _SongScreenState extends State<SongScreen> {
 
     try {
       // Kiểm tra xem bài hát hiện tại có phải đã yêu thích chưa
-      final favorites = await _favoritesService.fetchFavoritesByUser(
-        _testUser!.id,
-      );
+      final favorites = await _favoritesService.fetchFavoritesByUser(_user!.id);
       bool isFav = favorites.any((f) => f.songId == currentSong.id);
 
       if (isFav) {
         // Xóa khỏi yêu thích
-        await _favoritesService.removeFavorite(_testUser!.id, currentSong.id!);
+        await _favoritesService.removeFavorite(_user!.id, currentSong.id!);
       } else {
         // Thêm vào yêu thích
-        await _favoritesService.addFavorite(_testUser!.id, currentSong.id!);
+        await _favoritesService.addFavorite(_user!.id, currentSong.id!);
         await NotificationService.showFavoriteAddedNotification(currentSong);
       }
 
@@ -178,9 +178,9 @@ class _SongScreenState extends State<SongScreen> {
                           selector: (_, provider) =>
                               provider.currentSong ?? widget.song,
                           builder: (_, current, __) {
-                            if (_testUser != null) {
+                            if (_user != null) {
                               _favoritesService
-                                  .fetchFavoritesByUser(_testUser!.id)
+                                  .fetchFavoritesByUser(_user!.id)
                                   .then((favs) {
                                     bool isFav = favs.any(
                                       (f) => f.songId == current.id,

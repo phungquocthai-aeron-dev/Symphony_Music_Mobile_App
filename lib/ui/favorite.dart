@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/models/user.dart';
 import '../../models/song.dart';
 import '../../providers/music_player_provider.dart';
 import '../../services/favorites_service.dart';
-import '../../services/auth_service.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/play_mode_modal.dart';
 
 class FavoriteSongsScreen extends StatefulWidget {
@@ -17,6 +17,7 @@ class FavoriteSongsScreen extends StatefulWidget {
 
 class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
   final FavoritesService _favoritesService = FavoritesService();
+  late AuthManager _authManager;
   List<Song> favoriteSongs = [];
   List<Song> filteredSongs = [];
   bool isLoading = true;
@@ -28,12 +29,14 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
   @override
   void initState() {
     super.initState();
+    _authManager = context.read<AuthManager>();
     _loadFavorites();
   }
 
   Future<void> _loadFavorites() async {
     try {
-      final user = await AuthService().getFirstUser();
+      final user = await _authManager.user;
+      print(user);
       if (user == null) {
         setState(() {
           hasError = true;

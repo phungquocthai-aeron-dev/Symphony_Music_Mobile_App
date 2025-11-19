@@ -73,6 +73,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthManager()),
         ChangeNotifierProvider(create: (_) => MusicPlayerProvider()),
         ChangeNotifierProvider(create: (_) => PlaylistsProvider()),
         ChangeNotifierProvider(create: (_) => SongsManager()),
@@ -83,7 +84,6 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FollowManager()),
         ChangeNotifierProvider(create: (_) => UsersManager()),
         ChangeNotifierProvider(create: (_) => CategoriesManager()),
-        ChangeNotifierProvider(create: (_) => AuthManager()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
