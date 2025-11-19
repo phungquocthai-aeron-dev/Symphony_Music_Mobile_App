@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import '../../models/user.dart';
 import '../../services/auth_service.dart';
@@ -24,10 +26,12 @@ class _ProfileSettingState extends State<ProfileSetting> {
 
   final _fullnameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
-  final _genderCtrl = TextEditingController();
-  DateTime? _dob;
 
+  DateTime? _dob;
   File? _avatarFile;
+
+  String? _gender;
+  String? _dobError;
 
   @override
   void initState() {
@@ -42,7 +46,6 @@ class _ProfileSettingState extends State<ProfileSetting> {
       final user = await _authService.getFirstUser();
       if (user != null) _setUser(user);
     }
-
     setState(() => _isLoading = false);
   }
 
@@ -50,7 +53,7 @@ class _ProfileSettingState extends State<ProfileSetting> {
     _currentUser = user;
     _fullnameCtrl.text = user.fullname;
     _phoneCtrl.text = user.phone;
-    _genderCtrl.text = user.gender;
+    _gender = user.gender == 'Nam' || user.gender == 'Nữ' ? user.gender : null;
     _dob = user.dob;
   }
 
@@ -63,16 +66,16 @@ class _ProfileSettingState extends State<ProfileSetting> {
   }
 
   Future<void> _saveProfile() async {
-    if (_formKey.currentState?.validate() != true) return;
+    if (!_formKey.currentState!.validate()) return;
     if (_currentUser == null) return;
 
     setState(() => _isLoading = true);
 
     final updatedUser = _currentUser!.copyWith(
-      fullname: _fullnameCtrl.text,
-      phone: _phoneCtrl.text,
-      gender: _genderCtrl.text,
-      dob: _dob ?? DateTime.now(),
+      fullname: _fullnameCtrl.text.trim(),
+      phone: _phoneCtrl.text.trim(),
+      gender: _gender ?? 'Không xác định',
+      dob: _dob,
       avatarFile: _avatarFile,
     );
 
@@ -87,9 +90,7 @@ class _ProfileSettingState extends State<ProfileSetting> {
 
     if (result != null) {
       await NotificationService.showProfileUpdatedNotification();
-      if (mounted) {
-        Navigator.pop(context, result);
-      }
+      if (mounted) Navigator.pop(context, result);
     }
   }
 
@@ -123,6 +124,7 @@ class _ProfileSettingState extends State<ProfileSetting> {
                 key: _formKey,
                 child: Column(
                   children: [
+                    // === AVATAR ===
                     GestureDetector(
                       onTap: _pickAvatar,
                       child: Stack(
@@ -157,13 +159,79 @@ class _ProfileSettingState extends State<ProfileSetting> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 32),
+
+                    // === HỌ VÀ TÊN (bắt buộc) ===
+                    TextFormField(
+                      controller: _fullnameCtrl,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: "Họ và tên",
+                        labelStyle: TextStyle(color: Colors.white70),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: Colors.white38),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: Colors.greenAccent),
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Vui lòng nhập họ và tên';
+                        }
+                        return null;
+                      },
+                    ),
                     const SizedBox(height: 16),
 
-                    _buildTextField("Họ và tên", _fullnameCtrl),
-                    _buildTextField("Số điện thoại", _phoneCtrl),
-                    _buildTextField("Giới tính", _genderCtrl),
+                    // === SỐ ĐIỆN THOẠI (tùy chọn, nhưng phải đúng định dạng) ===
+                    TextFormField(
+                      controller: _phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: "Số điện thoại",
+                        labelStyle: TextStyle(color: Colors.white70),
+                        enabledBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: Colors.white38),
+                        ),
+                        focusedBorder: UnderlineInputBorder(
+                          borderSide: BorderSide(color: Colors.greenAccent),
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty)
+                          return null; // cho phép trống
+                        final phoneRegex = RegExp(r'^0[3|5|7|8|9][0-9]{8}$');
+                        if (!phoneRegex.hasMatch(value.trim())) {
+                          return 'Số điện thoại không hợp lệ (VD: 0918242085)';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 24),
 
-                    const SizedBox(height: 8),
+                    // === GIỚI TÍNH - 2 NÚT NAM / NỮ ===
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Giới tính: ',
+                          style: TextStyle(color: Colors.white70, fontSize: 16),
+                        ),
+                        const SizedBox(width: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            _buildGenderButton('Nam'),
+                            const SizedBox(width: 16),
+                            _buildGenderButton('Nữ'),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    // === NGÀY SINH ===
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -177,23 +245,46 @@ class _ProfileSettingState extends State<ProfileSetting> {
                               context: context,
                               initialDate: _dob ?? DateTime(2000, 1, 1),
                               firstDate: DateTime(1950),
-                              lastDate: DateTime.now(),
+                              // Chặn ngày hiện tại và tương lai
+                              lastDate: DateTime.now().subtract(
+                                const Duration(days: 1),
+                              ),
+                              builder: (context, child) {
+                                return Theme(
+                                  data: Theme.of(context).copyWith(
+                                    colorScheme: const ColorScheme.dark(
+                                      primary: Colors.greenAccent,
+                                      surface: Colors.black,
+                                    ),
+                                  ),
+                                  child: child!,
+                                );
+                              },
                             );
                             if (picked != null) {
-                              setState(() => _dob = picked);
+                              setState(() {
+                                _dob = picked;
+                                _dobError = null;
+                              });
                             }
                           },
                           child: Text(
                             _dob != null
                                 ? "${_dob!.day}/${_dob!.month}/${_dob!.year}"
                                 : "Chọn ngày",
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: _dobError != null
+                                  ? Colors.redAccent
+                                  : Colors.white,
+                            ),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 40),
+
+                    // === NÚT LƯU ===
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.greenAccent[400],
@@ -201,7 +292,10 @@ class _ProfileSettingState extends State<ProfileSetting> {
                         minimumSize: const Size(150, 45),
                       ),
                       onPressed: _saveProfile,
-                      child: const Text('Lưu thay đổi'),
+                      child: const Text(
+                        'Lưu thay đổi',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -210,12 +304,7 @@ class _ProfileSettingState extends State<ProfileSetting> {
                         foregroundColor: Colors.white,
                         minimumSize: const Size(150, 45),
                       ),
-                      onPressed: () async {
-                        await _authService.logout();
-                        if (mounted) {
-                          Navigator.pop(context);
-                        }
-                      },
+                      onPressed: () => context.read<AuthManager>().logout(),
                       child: const Text('Đăng xuất'),
                     ),
                   ],
@@ -225,20 +314,24 @@ class _ProfileSettingState extends State<ProfileSetting> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: TextFormField(
-        controller: controller,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: const TextStyle(color: Colors.white70),
-          enabledBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Colors.white38),
+  Widget _buildGenderButton(String gender) {
+    final isSelected = _gender == gender;
+    return GestureDetector(
+      onTap: () => setState(() => _gender = gender),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.greenAccent : Colors.grey[800],
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: isSelected ? Colors.greenAccent : Colors.grey,
           ),
-          focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Colors.greenAccent),
+        ),
+        child: Text(
+          gender,
+          style: TextStyle(
+            color: isSelected ? Colors.black : Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
       ),

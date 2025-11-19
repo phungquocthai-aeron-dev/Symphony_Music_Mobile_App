@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
+import 'package:symphony_music_app/managers/playlists_manager.dart';
+import 'package:symphony_music_app/models/playlist.dart';
+import 'package:symphony_music_app/providers/playlist_song_provider.dart';
 import 'package:symphony_music_app/ui/profile/profile_setting.dart';
 import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/services/users_service.dart';
@@ -13,20 +19,24 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   User? _currentUser;
   bool _loading = true;
-  final _usersService = UsersService();
+  late AuthManager _authManager;
+  late PlaylistsProvider playlistsProvider;
 
   @override
   void initState() {
     super.initState();
-    _fetchUser();
+    _authManager = context.read<AuthManager>();
+    playlistsProvider = context.read<PlaylistsProvider>();
+    _fetchData();
   }
 
-  Future<void> _fetchUser() async {
+  Future<void> _fetchData() async {
     try {
-      final users = await _usersService.fetchUsers();
-      if (users.isNotEmpty) {
+      _currentUser = await _authManager.user;
+      if (_currentUser != null) {
+        // Truyền userId hiện tại
+        await playlistsProvider.fetchPlaylists(_currentUser!.id);
         setState(() {
-          _currentUser = users.first; // lấy user đầu tiên
           _loading = false;
         });
       } else {
@@ -58,9 +68,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final username = _currentUser!.fullname;
-    final avatarUrl =
-        _currentUser!.avatarUrl; // đã là URL public từ fetchUsers()
-
+    final avatarUrl = _currentUser!.avatarUrl;
+    final provider = context.watch<PlaylistsProvider>();
+    List<Playlist> playlists = provider.items;
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -140,49 +150,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 15),
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: (avatarUrl != null && avatarUrl.isNotEmpty)
-                          ? Image.network(
-                              avatarUrl,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  const Icon(
-                                    Icons.broken_image,
-                                    size: 50,
-                                    color: Colors.grey,
-                                  ),
-                            )
-                          : Image.asset(
-                              'assets/user_avatars/user_avatar.jpg',
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
+                    playlists.isEmpty
+                        ? const Center(
+                            child: Text(
+                              "Bạn chưa có playlist nào.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 16,
+                              ),
                             ),
-                    ),
-                    const SizedBox(width: 15),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'AdoList',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: playlists.length,
+                            itemBuilder: (context, index) {
+                              final playlist = playlists[index];
+                              return Card(
+                                color: Colors.grey[850],
+                                margin: const EdgeInsets.symmetric(vertical: 6),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                    horizontal: 16,
+                                  ),
+                                  leading: const Icon(
+                                    Icons.queue_music,
+                                    color: Colors.greenAccent,
+                                  ),
+                                  title: Text(
+                                    playlist.playlistName,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    "${playlist.songIds.length} bài hát",
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                    ),
+                                  ),
+                                  onTap: () => context.goNamed(
+                                    'playlist',
+                                    extra: playlist,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          '0 lượt lưu',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ],
