@@ -200,9 +200,8 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                             leading: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(
-                                "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl"
-                                        .isNotEmpty
-                                    ? "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl"
+                                song.songImgUrl.isNotEmpty
+                                    ? song.songImgUrl
                                     : 'https://placehold.co/100x100',
                                 width: 55,
                                 height: 55,

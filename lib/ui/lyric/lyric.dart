@@ -276,12 +276,9 @@ class VinylStackAction extends StatelessWidget {
               child: RotationTransition(
                 turns: controller,
                 child: ClipOval(
-                  child:
-                      song != null &&
-                          "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl"
-                              .isNotEmpty
+                  child: song != null && song.songImgUrl.isNotEmpty
                       ? Image.network(
-                          "https:10.0.2.2:8090/api/files/songs/$song.id/$song.songImgUrl",
+                          song.songImgUrl,
                           width: 230,
                           height: 230,
                           fit: BoxFit.cover,
