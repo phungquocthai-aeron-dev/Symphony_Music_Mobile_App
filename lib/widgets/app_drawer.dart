@@ -25,6 +25,14 @@ class AppDrawer extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
+            leading: const Icon(Icons.person_search),
+            title: const Text("Thông tin cá nhân"),
+            onTap: () {
+              context.push('/profile');
+            },
+          ),
+          const Divider(),
+          ListTile(
             leading: const Icon(Icons.payment),
             title: const Text('Quản lý bài hát'),
             onTap: () {
@@ -39,23 +47,6 @@ class AppDrawer extends StatelessWidget {
               context.push('/my-albums');
             },
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.favorite),
-            title: const Text("Bài hát yêu thích"),
-            onTap: () {
-              context.push('/favorite');
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.playlist_play),
-            title: const Text("Playlist"),
-            onTap: () {
-              context.push('/library');
-            },
-          ),
-
           const Divider(),
           ListTile(
             leading: const Icon(Icons.color_lens),

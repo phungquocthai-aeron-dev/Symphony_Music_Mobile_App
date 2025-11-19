@@ -188,6 +188,12 @@ final GoRouter appRouter = GoRouter(
             return EditAlbumScreen(album: album);
           },
         ),
+        //profile
+        GoRoute(
+          path: '/profile',
+          name: 'profile',
+          builder: (context, state) => LyricScreen(),
+        ),
       ],
     ),
   ],
