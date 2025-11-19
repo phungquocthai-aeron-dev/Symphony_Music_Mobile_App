@@ -60,15 +60,15 @@ class PlaylistsProvider with ChangeNotifier {
     return list;
   }
 
-  // --- Lấy danh sách playlist từ Manager ---
-  Future<void> fetchPlaylists({bool force = false}) async {
+  // --- Lấy danh sách playlist từ Manager cho user hiện tại ---
+  Future<void> fetchPlaylists(String userId) async {
     if (_isLoading) return;
     _isLoading = true;
     notifyListeners();
 
     try {
-      await _manager.fetchPlaylists();
-      _items = _manager.playlists;
+      await _manager.fetchPlaylists(userId);
+      _items = _manager.playlists; // đồng bộ với manager
     } catch (e) {
       if (kDebugMode) print('Fetch playlists error: $e');
     } finally {
@@ -77,7 +77,7 @@ class PlaylistsProvider with ChangeNotifier {
     }
   }
 
-  Future<void> refresh() async => await fetchPlaylists(force: true);
+  Future<void> refresh(String userId) async => await fetchPlaylists(userId);
 
   void setSearch(String q) {
     _search = q;

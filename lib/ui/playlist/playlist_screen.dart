@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
 import '../../models/playlist.dart';
 import '../../models/user.dart';
 import '../../providers/playlist_song_provider.dart';
-import '../../services/auth_service.dart';
 import '../favorite.dart';
 import 'playlist_song.dart';
 import 'playlist_form.dart';
@@ -25,9 +25,12 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   String searchQuery = "";
   SortOption sortOption = SortOption.name;
 
+  late AuthManager _authManager;
+
   @override
   void initState() {
     super.initState();
+    _authManager = context.read<AuthManager>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initUserAndPlaylists();
     });
@@ -36,7 +39,9 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   Future<void> _initUserAndPlaylists() async {
     if (!mounted) return;
     try {
-      final user = await AuthService().getFirstUser();
+      final user = _authManager.user;
+      print(user);
+
       if (user == null) {
         setState(() {
           hasError = true;
@@ -44,12 +49,14 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
         });
         return;
       }
+
       setState(() {
         currentUser = user;
       });
 
       final provider = context.read<PlaylistsProvider>();
-      await provider.fetchPlaylists();
+      // Truyền userId hiện tại
+      await provider.fetchPlaylists(currentUser!.id);
 
       setState(() {
         isLoading = false;
