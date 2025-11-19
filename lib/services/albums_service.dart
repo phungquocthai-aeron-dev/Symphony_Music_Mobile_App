@@ -53,6 +53,11 @@ class AlbumsService {
       final pb = await getPocketbaseInstance();
       final userId = pb.authStore.record!.id;
 
+      final singerRecord = await pb
+          .collection('singers')
+          .getFirstListItem('userId="$userId"');
+      final singerId = singerRecord.id;
+
       final files = <http.MultipartFile>[];
 
       if (album.albumImage != null) {
@@ -68,17 +73,14 @@ class AlbumsService {
       final albumModel = await pb
           .collection('albums')
           .create(
-            body: {
-              ...album.toJson(),
-              'userId': userId,
-              'singer_id': album.singerId,
-            },
+            body: {...album.toJson(), 'userId': userId, 'singer_id': singerId},
             files: files,
           );
 
       return album.copyWith(
         id: albumModel.id,
         albumImgUrl: _getFileUrl(pb, albumModel, 'album_img'),
+        singerId: singerId,
       );
     } catch (error) {
       print('Error adding album: $error');

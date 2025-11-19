@@ -165,6 +165,10 @@ class _EditSongScreenState extends State<EditSongScreen> {
   }
 
   Widget _buildSongPicker() {
+    if (_editedSong.id != null) {
+      return const SizedBox();
+    }
+
     return _filePicker(
       label: "Chọn tập tin bài hát (.mp3)",
       current: _editedSong.songFile,

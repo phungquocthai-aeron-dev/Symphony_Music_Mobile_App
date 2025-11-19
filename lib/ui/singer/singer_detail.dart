@@ -5,6 +5,7 @@ import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/managers/follows_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/providers/music_player_provider.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/singer.dart';
 import '../../models/song.dart';
@@ -28,10 +29,14 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
   final _songsManager = SongsManager();
   final _albumsManager = AlbumsManager();
 
+  late Future<void> _loadFollowedFuture;
+
   @override
   void initState() {
     super.initState();
     _loadDataFuture = _loadData();
+    final followManager = context.read<FollowManager>();
+    _loadFollowedFuture = followManager.fetchFollowedSingers();
   }
 
   Future<void> _loadData() async {
@@ -86,8 +91,9 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
           );
 
           final followManager = context.watch<FollowManager>();
-          followManager.fetchFollowedSingers();
           final isFollowing = followManager.isFollowing(widget.singerId);
+
+          final musicProvider = context.read<MusicPlayerProvider>();
 
           return CustomScrollView(
             slivers: [
@@ -149,22 +155,47 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                           fontSize: 13,
                         ),
                       ),
-                      ElevatedButton(
-                        onPressed: () async {
-                          await followManager.toggleFollow(widget.singerId);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: themeProvider.blackColor,
-                          side: BorderSide(color: themeProvider.textPrimary),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
+
+                      Row(
+                        children: [
+                          ElevatedButton(
+                            onPressed: () async {
+                              await followManager.toggleFollow(widget.singerId);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: themeProvider.blackColor,
+                              side: BorderSide(
+                                color: themeProvider.textPrimary,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
+                              ),
+                            ),
+                            child: Text(
+                              isFollowing ? "Đang theo dõi" : "Theo dõi",
+                              style: TextStyle(
+                                color: themeProvider.textPrimary,
+                              ),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          isFollowing ? "Đang theo dõi" : "Theo dõi",
-                          style: TextStyle(color: themeProvider.textPrimary),
-                        ),
+
+                          const SizedBox(width: 12),
+
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: themeProvider.primaryColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -228,6 +259,54 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                                 fontSize: 12,
                               ),
                             ),
+
+                            trailing: PopupMenuButton<String>(
+                              color: themeProvider.darkGreyColor,
+                              icon: Icon(
+                                Icons.more_vert,
+                                color: themeProvider.textPrimary,
+                              ),
+                              onSelected: (value) {
+                                if (value == 'favorite') {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Đã thêm vào yêu thích'),
+                                    ),
+                                  );
+                                } else if (value == 'playlist') {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Đã thêm vào playlist'),
+                                    ),
+                                  );
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'favorite',
+                                  child: Text(
+                                    'Thêm vào yêu thích',
+                                    style: TextStyle(
+                                      color: themeProvider.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'playlist',
+                                  child: Text(
+                                    'Thêm vào playlist',
+                                    style: TextStyle(
+                                      color: themeProvider.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            onTap: () {
+                              musicProvider.playSong(song);
+                              context.push('/song/${song.id}');
+                            },
                           ),
                         ),
                     ],

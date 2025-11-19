@@ -8,14 +8,14 @@ class FollowService {
       // Kiểm tra đã follow chưa
       final existing = await pb
           .collection('follows')
-          .getFullList(filter: 'userId="$userId" && singerId="$singerId"');
+          .getFullList(filter: 'user_id="$userId" && singerId="$singerId"');
       if (existing.isNotEmpty) return false; // đã follow
 
       await pb
           .collection('follows')
           .create(
             body: {
-              'userId': userId,
+              'user_id': userId,
               'singerId': singerId,
               'followAt': DateTime.now().toIso8601String(),
             },
@@ -33,7 +33,7 @@ class FollowService {
 
       final existing = await pb
           .collection('follows')
-          .getFullList(filter: 'userId="$userId" && singerId="$singerId"');
+          .getFullList(filter: 'user_id="$userId" && singerId="$singerId"');
       if (existing.isEmpty) return false; // chưa follow
 
       await pb.collection('follows').delete(existing.first.id);
@@ -49,7 +49,7 @@ class FollowService {
       final pb = await getPocketbaseInstance();
       final records = await pb
           .collection('follows')
-          .getFullList(filter: 'userId="$userId"');
+          .getFullList(filter: 'user_id="$userId"');
       return records.map((r) => r.getStringValue('singerId')).toList();
     } catch (e) {
       print('Error fetching followed singers: $e');

@@ -44,9 +44,6 @@ class _EditAlbumScreenState extends State<EditAlbumScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final songsManager = context.read<SongsManager>();
-      final singersManager = context.read<SingersManager>();
-
-      singersManager.fetchSingers();
 
       await songsManager.fetchSongs();
       _ownerSongs = await songsManager.findSongsByOwnerSinger();
@@ -98,8 +95,6 @@ class _EditAlbumScreenState extends State<EditAlbumScreen> {
               _buildDatePicker(),
               const SizedBox(height: 16),
               _buildImagePicker(),
-              const SizedBox(height: 16),
-              _buildSingerSelector(singers),
               const SizedBox(height: 16),
               _loadingSongs
                   ? const Center(child: CircularProgressIndicator())
@@ -190,30 +185,6 @@ class _EditAlbumScreenState extends State<EditAlbumScreen> {
               );
             });
           },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSingerSelector(List singers) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text("Chọn ca sĩ"),
-        Wrap(
-          spacing: 8,
-          children: singers.map<Widget>((singer) {
-            final isSelected = _editedAlbum.singerId == singer.id;
-            return ChoiceChip(
-              label: Text(singer.stageName),
-              selected: isSelected,
-              onSelected: (_) {
-                setState(() {
-                  _editedAlbum = _editedAlbum.copyWith(singerId: singer.id!);
-                });
-              },
-            );
-          }).toList(),
         ),
       ],
     );
