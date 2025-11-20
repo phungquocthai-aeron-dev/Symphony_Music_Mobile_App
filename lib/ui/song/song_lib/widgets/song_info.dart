@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:symphony_music_app/models/song.dart';
-import 'package:symphony_music_app/services/favorites_service.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
 
 class SongInfo extends StatelessWidget {
   final Song song;
   final bool isFavorite;
   final VoidCallback? onFavoriteToggle;
 
-  final _favoritesService = FavoritesService();
-
-  SongInfo({
+  const SongInfo({
     super.key,
     required this.song,
     this.isFavorite = false,
@@ -18,6 +17,9 @@ class SongInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final singerManager = context.watch<SingersManager>();
+    final singers = singerManager.findByIds(song.singerIds);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -27,6 +29,7 @@ class SongInfo extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Tên bài hát
                 Text(
                   song.songName,
                   maxLines: 1,
@@ -38,25 +41,50 @@ class SongInfo extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  song.author,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, color: Colors.grey),
+
+                // Danh sách ca sĩ
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 2,
+                  children: [
+                    for (int i = 0; i < singers.length; i++) ...[
+                      GestureDetector(
+                        onTap: () {
+                          // Điều hướng đến trang ca sĩ nếu cần
+                          // context.push('/singer/${singers[i].id}');
+                        },
+                        child: Text(
+                          singers[i].stageName,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      if (i < singers.length - 1)
+                        const Text(
+                          ', ',
+                          style: TextStyle(fontSize: 15, color: Colors.grey),
+                        ),
+                    ],
+                  ],
                 ),
               ],
             ),
           ),
         ),
 
-        IconButton(
-          onPressed: onFavoriteToggle,
-          icon: Icon(
-            isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: Colors.redAccent,
-            size: 30,
+        // Nút yêu thích
+        if (onFavoriteToggle != null)
+          IconButton(
+            onPressed: onFavoriteToggle,
+            icon: Icon(
+              isFavorite ? Icons.favorite : Icons.favorite_border,
+              color: Colors.redAccent,
+              size: 30,
+            ),
           ),
-        ),
       ],
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
+import 'package:symphony_music_app/managers/follows_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import 'package:symphony_music_app/models/user.dart';
@@ -15,6 +17,7 @@ import 'package:symphony_music_app/ui/song/song_lib/widgets/song_cover.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/song_info.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/contributors_card.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/artist_intro_card.dart';
+import 'package:symphony_music_app/utils/pocketbase_client.dart';
 
 class SongScreen extends StatefulWidget {
   final Song song;
@@ -35,8 +38,14 @@ class _SongScreenState extends State<SongScreen> {
   @override
   void initState() {
     super.initState();
+    final followManager = Provider.of<FollowManager>(context, listen: false);
+    followManager.fetchFollowedSingers();
+
     _authManager = context.read<AuthManager>();
     _initFavorite();
+
+    final singerManager = context.read<SingersManager>();
+    singerManager.fetchSingers();
   }
 
   Future<void> _initFavorite() async {
@@ -200,28 +209,35 @@ class _SongScreenState extends State<SongScreen> {
                               const SizedBox(height: 20),
                               const PlayerControls(),
                               const SizedBox(height: 30),
-                              Selector<MusicPlayerProvider, Song>(
-                                selector: (_, provider) =>
-                                    provider.currentSong ?? widget.song,
-                                builder: (_, current, __) {
+                              Consumer2<MusicPlayerProvider, SingersManager>(
+                                builder: (_, musicProvider, singerManager, __) {
+                                  final currentSong =
+                                      musicProvider.currentSong ?? widget.song;
+                                  final singers = singerManager.findByIds(
+                                    currentSong.singerIds,
+                                  );
+                                  final mainSingerName = singers.isNotEmpty
+                                      ? singers.first.stageName
+                                      : "Nghệ sĩ";
+
                                   return SectionCard(
-                                    title: "Khám phá ${current.author}",
+                                    title: "Khám phá $mainSingerName",
                                     content: Row(
                                       children: [
                                         ExtraCard(
                                           text:
-                                              "Các bài hát của ${current.author}",
+                                              "Các bài hát của $mainSingerName",
+                                          onTap: () {},
+                                        ),
+                                        const SizedBox(width: 10),
+                                        ExtraCard(
+                                          text: "Tương tự như $mainSingerName",
                                           onTap: () {},
                                         ),
                                         const SizedBox(width: 10),
                                         ExtraCard(
                                           text:
-                                              "Tương tự như ${current.author}",
-                                          onTap: () {},
-                                        ),
-                                        const SizedBox(width: 10),
-                                        ExtraCard(
-                                          text: "Tương tự ${current.songName}",
+                                              "Tương tự ${currentSong.songName}",
                                           onTap: () {},
                                         ),
                                       ],
@@ -229,6 +245,7 @@ class _SongScreenState extends State<SongScreen> {
                                   );
                                 },
                               ),
+
                               const SizedBox(height: 20),
                               Selector<MusicPlayerProvider, Song>(
                                 selector: (_, provider) =>
