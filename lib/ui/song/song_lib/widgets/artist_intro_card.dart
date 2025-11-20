@@ -111,6 +111,7 @@ class ArtistIntroCard extends StatelessWidget {
                           ),
                         ),
                         child: const Text(
+                          // cần thay đổi theo database
                           "Đang theo dõi",
                           style: TextStyle(fontSize: 13, color: Colors.white),
                         ),
@@ -118,14 +119,14 @@ class ArtistIntroCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    "????? người nghe hằng tháng",
+                  Text(
+                    "${song.totalListens} người nghe hằng tháng",
                     style: TextStyle(fontSize: 13, color: Colors.white70),
                   ),
                   const SizedBox(height: 12),
                   Text.rich(
                     TextSpan(
-                      text: "${song.author}, thêm database ",
+                      text: "${song.author}, là....... ",
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 14,

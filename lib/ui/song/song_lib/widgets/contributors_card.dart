@@ -91,19 +91,6 @@ class ContributorsCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  "??????",
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  "??????",
-                  style: TextStyle(fontSize: 13, color: Colors.white70),
-                ),
               ],
             ),
           ],
