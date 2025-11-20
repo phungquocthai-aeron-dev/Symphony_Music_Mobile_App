@@ -7,9 +7,9 @@ import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import 'package:symphony_music_app/models/user.dart';
-import 'package:symphony_music_app/services/favorites_service.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
+import 'package:symphony_music_app/managers/favorites_manager.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/player_controls.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/section_card.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/extra_card.dart';
@@ -17,7 +17,6 @@ import 'package:symphony_music_app/ui/song/song_lib/widgets/song_cover.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/song_info.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/contributors_card.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/artist_intro_card.dart';
-import 'package:symphony_music_app/utils/pocketbase_client.dart';
 
 class SongScreen extends StatefulWidget {
   final Song song;
@@ -29,65 +28,56 @@ class SongScreen extends StatefulWidget {
 }
 
 class _SongScreenState extends State<SongScreen> {
-  final _favoritesService = FavoritesService();
   late AuthManager _authManager;
+  late FavoritesManager _favoritesManager;
   User? _user;
-  bool _isFavorite = false;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    final followManager = Provider.of<FollowManager>(context, listen: false);
-    followManager.fetchFollowedSingers();
 
     _authManager = context.read<AuthManager>();
-    _initFavorite();
+    _favoritesManager = context.read<FavoritesManager>();
+
+    _initData();
+
+    final followManager = context.read<FollowManager>();
+    followManager.fetchFollowedSingers();
 
     final singerManager = context.read<SingersManager>();
     singerManager.fetchSingers();
   }
 
-  Future<void> _initFavorite() async {
+  Future<void> _initData() async {
     final user = await _authManager.user;
     if (user == null) {
       setState(() => _loading = false);
       return;
     }
+
     _user = user;
-    final favorites = await _favoritesService.fetchFavoritesByUser(user.id);
-    final isFav = favorites.any((f) => f.songId == widget.song.id);
-    setState(() {
-      _isFavorite = isFav;
-      _loading = false;
-    });
+    await _favoritesManager.fetchFavorites(user.id);
+    setState(() => _loading = false);
   }
 
   Future<void> _toggleFavorite() async {
-    if (_user == null ||
-        Provider.of<MusicPlayerProvider>(context, listen: false).currentSong ==
-            null)
-      return;
+    if (_user == null) return;
 
-    final currentSong = Provider.of<MusicPlayerProvider>(
+    final musicProvider = Provider.of<MusicPlayerProvider>(
       context,
       listen: false,
-    ).currentSong!;
+    );
+    final currentSong = musicProvider.currentSong ?? widget.song;
 
     try {
-      final favorites = await _favoritesService.fetchFavoritesByUser(_user!.id);
-      bool isFav = favorites.any((f) => f.songId == currentSong.id);
-
-      if (isFav) {
-        await _favoritesService.removeFavorite(_user!.id, currentSong.id!);
+      if (_favoritesManager.isFavorite(_user!.id, currentSong.id!)) {
+        await _favoritesManager.removeFavorite(_user!.id, currentSong.id!);
       } else {
-        await _favoritesService.addFavorite(_user!.id, currentSong.id!);
+        await _favoritesManager.addFavorite(_user!.id, currentSong.id!);
         await NotificationService.showFavoriteAddedNotification(currentSong);
       }
-
-      setState(() {
-        _isFavorite = !isFav;
-      });
+      setState(() {});
     } catch (e) {
       print("Lỗi khi thao tác yêu thích: $e");
       ScaffoldMessenger.of(
@@ -107,9 +97,8 @@ class _SongScreenState extends State<SongScreen> {
             backgroundColor: theme.blackColor,
             body: Stack(
               children: [
-                // Gradient chỉ ở phần trên
                 Container(
-                  height: 300, // Chiều cao gradient
+                  height: 300,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -131,9 +120,7 @@ class _SongScreenState extends State<SongScreen> {
                       automaticallyImplyLeading: false,
                       backgroundColor: Colors.transparent,
                       leading: IconButton(
-                        onPressed: () {
-                          context.goNamed('home');
-                        },
+                        onPressed: () => context.goNamed('home'),
                         icon: Icon(
                           Icons.keyboard_arrow_down,
                           color: theme.whiteColor,
@@ -180,28 +167,31 @@ class _SongScreenState extends State<SongScreen> {
                                 ),
                               ),
                               const SizedBox(height: 20),
-                              Selector<MusicPlayerProvider, Song>(
-                                selector: (_, provider) =>
-                                    provider.currentSong ?? widget.song,
-                                builder: (_, current, __) {
-                                  if (_user != null) {
-                                    _favoritesService
-                                        .fetchFavoritesByUser(_user!.id)
-                                        .then((favs) {
-                                          bool isFav = favs.any(
-                                            (f) => f.songId == current.id,
-                                          );
-                                          if (isFav != _isFavorite) {
-                                            setState(() {
-                                              _isFavorite = isFav;
-                                            });
-                                          }
-                                        });
-                                  }
+                              Selector2<
+                                MusicPlayerProvider,
+                                FavoritesManager,
+                                bool
+                              >(
+                                selector: (_, musicProvider, favManager) {
+                                  final currentSong =
+                                      musicProvider.currentSong ?? widget.song;
+                                  if (_user == null) return false;
+                                  return favManager.isFavorite(
+                                    _user!.id,
+                                    currentSong.id!,
+                                  );
+                                },
+                                builder: (_, isFav, __) {
+                                  final currentSong =
+                                      Provider.of<MusicPlayerProvider>(
+                                        context,
+                                        listen: false,
+                                      ).currentSong ??
+                                      widget.song;
                                   return SongInfo(
-                                    key: ValueKey(current.id),
-                                    song: current,
-                                    isFavorite: _isFavorite,
+                                    key: ValueKey(currentSong.id),
+                                    song: currentSong,
+                                    isFavorite: isFav,
                                     onFavoriteToggle: _toggleFavorite,
                                   );
                                 },
@@ -245,7 +235,6 @@ class _SongScreenState extends State<SongScreen> {
                                   );
                                 },
                               ),
-
                               const SizedBox(height: 20),
                               Selector<MusicPlayerProvider, Song>(
                                 selector: (_, provider) =>
