@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
+import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key});
-
+  final User? currentUser;
+  const AppDrawer({super.key, required this.currentUser});
   @override
   Widget build(BuildContext context) {
     return Drawer(
@@ -33,22 +34,27 @@ class AppDrawer extends StatelessWidget {
             },
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.payment),
-            title: const Text('Quản lý bài hát'),
-            onTap: () {
-              context.push('/my-songs');
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.edit),
-            title: const Text('Quản lý album'),
-            onTap: () {
-              context.push('/my-albums');
-            },
-          ),
-          const Divider(),
+
+          // Chi SINGER moi co quyen vao
+          if (currentUser?.role == 'SINGER') ...[
+            ListTile(
+              leading: const Icon(Icons.payment),
+              title: const Text('Quản lý bài hát'),
+              onTap: () {
+                context.push('/my-songs');
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Quản lý album'),
+              onTap: () {
+                context.push('/my-albums');
+              },
+            ),
+            const Divider(),
+          ],
+
           ListTile(
             leading: const Icon(Icons.color_lens),
             title: const Text("Chọn màu chủ đạo"),

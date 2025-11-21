@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
+import 'package:symphony_music_app/managers/playlists_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import 'package:symphony_music_app/models/album.dart';
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _fetchSingersFuture = context.read<SingersManager>().fetchSingers();
       _fetchAlbumsFuture = context.read<AlbumsManager>().fetchAlbums();
       _currentUser = context.read<AuthManager>().user;
+      context.read<PlaylistsManager>().fetchPlaylists(_currentUser!.id);
     } catch (e) {
       print('Error fetching data');
     }
@@ -48,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar(title: 'Groovy', currentUser: _currentUser),
-      drawer: const AppDrawer(),
+      drawer: AppDrawer(currentUser: _currentUser),
       body: FutureBuilder(
         future: _fetchSongsFuture,
         builder: (ctx, snapshot) {
