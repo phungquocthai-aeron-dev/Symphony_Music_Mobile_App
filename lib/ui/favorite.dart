@@ -7,8 +7,10 @@ import 'package:symphony_music_app/models/user.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/providers/music_player_provider.dart';
+import 'package:symphony_music_app/providers/playlist_song_provider.dart';
 import '../../services/favorites_service.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/play_mode_modal.dart';
+import '../../models/playlist.dart';
 
 class FavoriteSongsScreen extends StatefulWidget {
   const FavoriteSongsScreen({Key? key}) : super(key: key);
@@ -156,48 +158,106 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
     );
   }
 
-  void _showPlaylistSelector(BuildContext context, Song song) {
-    final playlists = [
-      'Chill',
-      'Lofi',
-      'Remix',
-      'Buổi tối',
-      'Tập gym siêu cháy',
-    ];
+  void _showPlaylistSelector(BuildContext context, Song song) async {
+    final playlistsProvider = context.read<PlaylistsProvider>();
+    final playlists = playlistsProvider.items;
 
-    showModalBottomSheet(
+    final selectedPlaylist = await showModalBottomSheet<Playlist>(
       context: context,
-      backgroundColor: Colors.black.withOpacity(0.95),
+      isScrollControlled: true,
+      backgroundColor: Colors.black87,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return ListView.builder(
-          shrinkWrap: true,
-          itemCount: playlists.length,
-          itemBuilder: (context, index) {
-            final name = playlists[index];
-            return ListTile(
-              leading: const Icon(Icons.queue_music, color: Colors.white),
-              title: Text(name, style: const TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: Colors.greenAccent.withOpacity(0.8),
-                    content: Text(
-                      'Đã thêm "${song.songName}" vào playlist "$name"',
-                      style: const TextStyle(color: Colors.black87),
+        return SizedBox(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      "Chọn playlist",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              },
-            );
-          },
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(color: Colors.white24),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: playlists.length,
+                  itemBuilder: (context, index) {
+                    final playlist = playlists[index];
+                    return Card(
+                      color: Colors.grey[900],
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.queue_music,
+                          color: Colors.greenAccent,
+                        ),
+                        title: Text(
+                          playlist.playlistName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Colors.white70,
+                          size: 16,
+                        ),
+                        onTap: () => Navigator.pop(context, playlist),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
+
+    if (selectedPlaylist != null) {
+      final success = await playlistsProvider.addSongToPlaylist(
+        selectedPlaylist,
+        song,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? "Đã thêm bài hát vào playlist."
+                : "Bài hát đã có trong playlist.",
+          ),
+          backgroundColor: success ? Colors.green : Colors.redAccent,
+        ),
+      );
+    }
   }
 
   @override
@@ -236,7 +296,7 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
           color: themeProvider.primaryColor,
           child: CustomScrollView(
             slivers: [
-              /// AppBar
+              // AppBar
               SliverAppBar(
                 pinned: true,
                 expandedHeight: 200,
@@ -314,7 +374,7 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
                 ),
               ),
 
-              /// Search & Sort
+              // Search & Sort
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -370,7 +430,7 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
                 ),
               ),
 
-              /// List of favorite songs
+              // List of favorite songs
               filteredSongs.isEmpty
                   ? SliverFillRemaining(
                       hasScrollBody: false,
@@ -425,7 +485,7 @@ class _FavoriteSongsScreenState extends State<FavoriteSongsScreen> {
                           ),
                           onTap: () {
                             musicProvider.updatePlaylist(filteredSongs);
-                            musicProvider.playSong(filteredSongs[index]);
+                            musicProvider.playSong(song);
                           },
                         );
                       }, childCount: filteredSongs.length),
