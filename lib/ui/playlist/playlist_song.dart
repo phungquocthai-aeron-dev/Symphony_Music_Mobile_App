@@ -5,6 +5,7 @@ import '../../models/playlist.dart';
 import '../../models/song.dart';
 import '../../providers/music_player_provider.dart';
 import '../../providers/playlist_song_provider.dart';
+import '../../managers/singers_manager.dart';
 import '../../services/songs_service.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/play_mode_modal.dart';
 import '../../utils/pocketbase_client.dart';
@@ -48,14 +49,12 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
       }
 
       final songs = await _songsService.fetchSongsByIds(playlist.songIds);
-
       setState(() {
         playlistSongs = songs;
         filteredSongs = List.from(songs);
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading playlist songs: $e');
       setState(() {
         hasError = true;
         isLoading = false;
@@ -75,7 +74,13 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
           .where(
             (s) =>
                 s.songName.toLowerCase().contains(searchQuery.toLowerCase()) ||
-                s.author.toLowerCase().contains(searchQuery.toLowerCase()),
+                context
+                    .read<SingersManager>()
+                    .findByIds(s.singerIds)
+                    .map((s) => s.stageName)
+                    .join(', ')
+                    .toLowerCase()
+                    .contains(searchQuery.toLowerCase()),
           )
           .toList();
       _sortSongs(sortType);
@@ -107,13 +112,15 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   void _filterSongs(String query) {
     setState(() {
       searchQuery = query;
-      filteredSongs = playlistSongs
-          .where(
-            (song) =>
-                song.songName.toLowerCase().contains(query.toLowerCase()) ||
-                song.author.toLowerCase().contains(query.toLowerCase()),
-          )
-          .toList();
+      final singersManager = context.read<SingersManager>();
+      filteredSongs = playlistSongs.where((song) {
+        final singerNames = singersManager
+            .findByIds(song.singerIds)
+            .map((s) => s.stageName)
+            .join(', ');
+        return song.songName.toLowerCase().contains(query.toLowerCase()) ||
+            singerNames.toLowerCase().contains(query.toLowerCase());
+      }).toList();
     });
     _sortSongs(sortType);
   }
@@ -121,10 +128,21 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   void _sortSongs(String type) {
     setState(() {
       sortType = type;
+      final singersManager = context.read<SingersManager>();
       if (type == "Tên bài hát") {
         filteredSongs.sort((a, b) => a.songName.compareTo(b.songName));
       } else if (type == "Ca sĩ") {
-        filteredSongs.sort((a, b) => a.author.compareTo(b.author));
+        filteredSongs.sort((a, b) {
+          final nameA = singersManager
+              .findByIds(a.singerIds)
+              .map((s) => s.stageName)
+              .join(', ');
+          final nameB = singersManager
+              .findByIds(b.singerIds)
+              .map((s) => s.stageName)
+              .join(', ');
+          return nameA.compareTo(nameB);
+        });
       } else {
         filteredSongs.sort(
           (a, b) => widget.playlist.songIds
@@ -137,7 +155,6 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
 
   void showSongOptions(BuildContext context, Song song) {
     final provider = context.read<PlaylistsProvider>();
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.black.withOpacity(0.95),
@@ -186,6 +203,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   @override
   Widget build(BuildContext context) {
     final musicProvider = context.watch<MusicPlayerProvider>();
+    final singersManager = context.read<SingersManager>();
 
     if (isLoading) {
       return const Scaffold(
@@ -284,7 +302,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                 onChanged: _filterSongs,
                 style: TextStyle(color: theme.textPrimary),
                 decoration: InputDecoration(
-                  hintText: "Tìm kiếm bài hát",
+                  hintText: "Tìm kiếm bài hát hoặc ca sĩ",
                   hintStyle: TextStyle(color: theme.textPrimary),
                   prefixIcon: Icon(Icons.search, color: theme.whiteColor),
                   filled: true,
@@ -312,6 +330,11 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                     final song = filteredSongs[index];
                     final isCurrentSong =
                         musicProvider.currentSong?.id == song.id;
+                    final singerNames = singersManager
+                        .findByIds(song.singerIds)
+                        .map((s) => s.stageName)
+                        .join(', ');
+
                     return Card(
                       color: theme.darkGreyColor,
                       margin: const EdgeInsets.symmetric(
@@ -351,17 +374,16 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          song.author,
-                          style: const TextStyle(color: Colors.white54),
+                          singerNames,
+                          style: const TextStyle(color: Colors.white70),
                         ),
                         trailing: IconButton(
                           icon: Icon(Icons.more_vert, color: theme.whiteColor),
                           onPressed: () => showSongOptions(context, song),
                         ),
                         onTap: () {
-                          final player = context.read<MusicPlayerProvider>();
-                          player.updatePlaylist(filteredSongs);
-                          player.playSong(song);
+                          musicProvider.updatePlaylist(filteredSongs);
+                          musicProvider.playSong(song);
                         },
                       ),
                     );
