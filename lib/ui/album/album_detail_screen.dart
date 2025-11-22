@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
@@ -181,46 +182,63 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             final isCurrentSong = musicProvider.currentSong?.id == song.id;
 
             return ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: song.songImgUrl.isNotEmpty
-                    ? Image.network(
-                        song.songImgUrl,
-                        width: 50,
-                        height: 50,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(
-                        width: 50,
-                        height: 50,
-                        color: themeProvider.primaryColor,
-                        child: const Icon(Icons.music_note),
-                      ),
-              ),
-              title: Text(
-                song.songName,
-                style: TextStyle(
-                  fontWeight: isCurrentSong
-                      ? FontWeight.bold
-                      : FontWeight.normal,
-                  color: isCurrentSong
-                      ? themeProvider.primaryColor
-                      : themeProvider.textPrimary,
+              leading: GestureDetector(
+                onTap: () {
+                  // Nhấn vào ảnh play/pause bài hát
+                  if (isCurrentSong) {
+                    musicProvider.togglePlayPause();
+                  } else {
+                    musicProvider.playSong(song);
+                  }
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: song.songImgUrl.isNotEmpty
+                      ? Image.network(
+                          song.songImgUrl,
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          width: 50,
+                          height: 50,
+                          color: themeProvider.primaryColor,
+                          child: const Icon(Icons.music_note),
+                        ),
                 ),
               ),
-              subtitle: Text(song.author),
+              title: GestureDetector(
+                onTap: () {
+                  // Nhấn vào tên bài hát thì vào trang chi tiết
+                  musicProvider.playSong(song);
+                  context.push('/song/${song.id}');
+                },
+                child: Text(
+                  song.songName,
+                  style: TextStyle(
+                    fontWeight: isCurrentSong
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: isCurrentSong
+                        ? themeProvider.primaryColor
+                        : themeProvider.textPrimary,
+                  ),
+                ),
+              ),
+              subtitle: GestureDetector(
+                onTap: () {
+                  musicProvider.playSong(song);
+                  context.push('/song/${song.id}');
+                },
+                child: Text(song.author),
+              ),
               trailing: Icon(
                 isCurrentSong && musicProvider.isPlaying
                     ? Icons.pause
                     : Icons.play_arrow,
               ),
-              onTap: () {
-                if (isCurrentSong) {
-                  musicProvider.togglePlayPause();
-                } else {
-                  musicProvider.playSong(song);
-                }
-              },
+              // onTap: null, // loại bỏ tap mặc định cho toàn bộ ListTile
             );
           },
         ),

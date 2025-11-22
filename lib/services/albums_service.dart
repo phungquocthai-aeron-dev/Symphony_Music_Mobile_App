@@ -91,8 +91,8 @@ class AlbumsService {
   Future<Album?> updateAlbum(Album album) async {
     try {
       final pb = await getPocketbaseInstance();
-      final files = <http.MultipartFile>[];
 
+      final files = <http.MultipartFile>[];
       if (album.albumImage != null) {
         files.add(
           http.MultipartFile.fromBytes(
@@ -103,9 +103,18 @@ class AlbumsService {
         );
       }
 
+      final body = {
+        'album_name': album.albumName,
+        'description': album.description,
+        'release_date': album.releaseDate.toIso8601String(),
+        'is_active': album.isActive,
+        'singer_id': album.singerId,
+        'song_ids': album.songIds,
+      };
+
       final albumModel = await pb
           .collection('albums')
-          .update(album.id!, body: album.toJson(), files: files);
+          .update(album.id!, body: body, files: files);
 
       return album.copyWith(
         albumImgUrl: album.albumImage != null

@@ -25,6 +25,7 @@ class UserAlbumListTile extends StatelessWidget {
         width: 150,
         child: Row(
           children: [
+            // ==== EDIT ====
             IconButton(
               icon: const Icon(Icons.edit),
               color: AppColors.blueColor,
@@ -32,35 +33,49 @@ class UserAlbumListTile extends StatelessWidget {
                 await context.push('/my-albums/edit/${album.id}');
               },
             ),
+
+            // ==== TOGGLE ACTIVE ====
             IconButton(
               icon: Icon(
                 album.isActive ? Icons.visibility_off : Icons.visibility,
               ),
               color: album.isActive ? Colors.orange : Colors.green,
               onPressed: () async {
+                final action = album.isActive ? "vô hiệu hóa" : "kích hoạt";
                 final confirm = await showDialog<bool>(
                   context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text("Thay đổi trạng thái album"),
+                  barrierDismissible: false,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(
+                      "${action[0].toUpperCase()}${action.substring(1)} album",
+                    ),
                     content: Text(
-                      album.isActive
-                          ? "Vô hiệu hóa album '${album.albumName}'?"
-                          : "Kích hoạt album '${album.albumName}'?",
+                      "Bạn có chắc muốn $action album '${album.albumName}'?",
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
+                        onPressed: () {
+                          Navigator.of(
+                            dialogContext,
+                            rootNavigator: true,
+                          ).pop(false);
+                        },
                         child: const Text("Hủy"),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
+                        onPressed: () {
+                          Navigator.of(
+                            dialogContext,
+                            rootNavigator: true,
+                          ).pop(true);
+                        },
                         child: const Text("Xác nhận"),
                       ),
                     ],
                   ),
                 );
 
-                if (confirm == true) {
+                if (confirm == true && context.mounted) {
                   final albumsManager = context.read<AlbumsManager>();
                   final success = await albumsManager.updateActive(
                     album.id!,
@@ -81,30 +96,52 @@ class UserAlbumListTile extends StatelessWidget {
                 }
               },
             ),
+
+            // ==== DELETE ====
             IconButton(
               icon: const Icon(Icons.delete),
               color: Colors.red,
               onPressed: () async {
                 final confirm = await showDialog<bool>(
                   context: context,
-                  builder: (ctx) => AlertDialog(
+                  barrierDismissible: false,
+                  builder: (dialogContext) => AlertDialog(
                     title: const Text("Xóa album"),
-                    content: Text("Xóa album '${album.albumName}'?"),
+                    content: Text(
+                      "Bạn có chắc muốn xóa album '${album.albumName}'?",
+                    ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
+                        onPressed: () {
+                          Navigator.of(
+                            dialogContext,
+                            rootNavigator: true,
+                          ).pop(false);
+                        },
                         child: const Text("Hủy"),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
+                        onPressed: () {
+                          Navigator.of(
+                            dialogContext,
+                            rootNavigator: true,
+                          ).pop(true);
+                        },
                         child: const Text("Xóa"),
                       ),
                     ],
                   ),
                 );
 
-                if (confirm == true) {
-                  await context.read<AlbumsManager>().deleteAlbum(album.id!);
+                if (confirm == true && context.mounted) {
+                  final albumsManager = context.read<AlbumsManager>();
+                  await albumsManager.deleteAlbum(album.id!);
+
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Đã xóa album')),
+                    );
+                  }
                 }
               },
             ),

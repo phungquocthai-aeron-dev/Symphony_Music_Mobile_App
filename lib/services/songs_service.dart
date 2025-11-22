@@ -38,17 +38,13 @@ class SongsService {
 
       song = song.copyWith(totalListens: 0, isActive: true, createdAt: now);
 
-      // 1. Lấy singer mặc định theo user
       final singerRecord = await pb
           .collection('singers')
           .getFirstListItem('userId="$userId"');
-
       final defaultSingerId = singerRecord.id;
 
-      // 2. Gộp singerIds cũ + singer mặc định (loại trùng)
       final finalSingerIds = {...song.singerIds, defaultSingerId}.toList();
 
-      // 3. Chuẩn bị file upload
       final files = <http.MultipartFile>[];
 
       if (song.songFile != null) {
@@ -91,21 +87,18 @@ class SongsService {
         );
       }
 
-      // 4. Gửi dữ liệu lên backend
-      final songModel = await pb
+      final createdModel = await pb
           .collection('songs')
           .create(
             body: {...song.toJson(), 'singer_ids': finalSingerIds},
             files: files,
           );
 
-      return song.copyWith(
-        id: songModel.id,
-        songFileUrl: _getFileUrl(pb, songModel, 'song_file'),
-        songImgUrl: _getFileUrl(pb, songModel, 'song_img'),
-        lrcFileUrl: _getFileUrl(pb, songModel, 'lrc_file'),
-        lyricFileUrl: _getFileUrl(pb, songModel, 'lyric_file'),
-      );
+      final fullSongModel = await pb
+          .collection('songs')
+          .getOne(createdModel.id);
+
+      return Song.fromJson(fullSongModel.toJson());
     } catch (error) {
       print('Error adding song: $error');
       return null;

@@ -88,6 +88,7 @@ class Song {
       'is_active': isActive,
       'singer_ids': singerIds,
       'category_ids': categoryIds,
+      'created_at': createdAt.toIso8601String(),
     };
   }
 

@@ -18,10 +18,11 @@ class SongsManager with ChangeNotifier {
 
   Future<void> addSong(Song song) async {
     final newSong = await _songsService.addSong(song);
-    if (newSong != null) {
-      _songs.add(newSong);
-      notifyListeners();
-    }
+
+    if (newSong == null) return;
+
+    _songs.add(newSong);
+    notifyListeners();
   }
 
   Future<void> updateSong(Song song) async {

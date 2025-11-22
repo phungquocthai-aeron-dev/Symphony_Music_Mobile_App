@@ -14,7 +14,6 @@ class UserAlbumsScreen extends StatefulWidget {
 
 class _UserAlbumsScreenState extends State<UserAlbumsScreen> {
   bool _isLoading = false;
-  List<Album> _ownerAlbums = [];
 
   @override
   void initState() {
@@ -26,19 +25,10 @@ class _UserAlbumsScreenState extends State<UserAlbumsScreen> {
 
   Future<void> _loadAlbums() async {
     setState(() => _isLoading = true);
-
-    final albumsManager = context.read<AlbumsManager>();
-
-    await albumsManager.fetchAlbums();
-
-    final ownerAlbums = await albumsManager.findAlbumsByOwnerSinger();
-
-    if (!mounted) return;
-
-    setState(() {
-      _ownerAlbums = ownerAlbums;
-      _isLoading = false;
-    });
+    await context.read<AlbumsManager>().fetchAlbums();
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -51,26 +41,50 @@ class _UserAlbumsScreenState extends State<UserAlbumsScreen> {
             icon: const Icon(Icons.add),
             onPressed: () async {
               final result = await context.push('/my-albums/new');
-              if (result == true) _loadAlbums();
+              if (result == true) {
+                _loadAlbums();
+              }
             },
           ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _ownerAlbums.isEmpty
-          ? const Center(child: Text("Bạn chưa có album nào"))
-          : RefreshIndicator(
-              onRefresh: _loadAlbums,
-              child: ListView.builder(
-                itemCount: _ownerAlbums.length,
-                itemBuilder: (_, i) => Column(
-                  children: [
-                    UserAlbumListTile(album: _ownerAlbums[i]),
-                    const Divider(),
-                  ],
-                ),
-              ),
+          : Consumer<AlbumsManager>(
+              builder: (context, albumsManager, _) {
+                return FutureBuilder<List<Album>>(
+                  future: albumsManager.findAlbumsByOwnerSinger(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    if (snapshot.hasError) {
+                      return Center(child: Text('Lỗi: ${snapshot.error}'));
+                    }
+
+                    final ownerAlbums = snapshot.data ?? [];
+
+                    if (ownerAlbums.isEmpty) {
+                      return const Center(child: Text("Bạn chưa có album nào"));
+                    }
+
+                    return RefreshIndicator(
+                      onRefresh: _loadAlbums,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 150),
+                        itemCount: ownerAlbums.length,
+                        itemBuilder: (_, i) => Column(
+                          children: [
+                            UserAlbumListTile(album: ownerAlbums[i]),
+                            const Divider(),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
     );
   }

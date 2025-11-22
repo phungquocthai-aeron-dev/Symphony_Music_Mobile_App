@@ -30,8 +30,7 @@ class UserSongListTile extends StatelessWidget {
               icon: const Icon(Icons.edit),
               color: AppColors.blueColor,
               onPressed: () async {
-                await context.push('/my-songs/edit/${song.id}');
-                // Không cần callback, Provider tự động cập nhật
+                final result = await context.push('/my-songs/edit/${song.id}');
               },
             ),
 

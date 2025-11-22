@@ -7,10 +7,10 @@ import 'package:symphony_music_app/managers/singers_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
 import '../../models/song.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 
 class EditSongScreen extends StatefulWidget {
   final Song song;
-
   EditSongScreen({super.key, Song? song})
     : song =
           song ??
@@ -24,7 +24,6 @@ class EditSongScreen extends StatefulWidget {
             singerIds: [],
             categoryIds: [],
           );
-
   @override
   State<EditSongScreen> createState() => _EditSongScreenState();
 }
@@ -33,34 +32,44 @@ class _EditSongScreenState extends State<EditSongScreen> {
   final _formKey = GlobalKey<FormState>();
   late Song _editedSong;
 
+  late TextEditingController _songNameController;
+  late TextEditingController _authorController;
+
   @override
   void initState() {
     super.initState();
     _editedSong = widget.song;
+
+    _songNameController = TextEditingController(text: _editedSong.songName);
+    _authorController = TextEditingController(text: _editedSong.author);
 
     final singersManager = Provider.of<SingersManager>(context, listen: false);
     final categoriesManager = Provider.of<CategoriesManager>(
       context,
       listen: false,
     );
-
     singersManager.fetchSingers();
     categoriesManager.fetchCategories();
+  }
+
+  @override
+  void dispose() {
+    // ✅ Cleanup controllers để tránh memory leak
+    _songNameController.dispose();
+    _authorController.dispose();
+    super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
-
     final songsManager = Provider.of<SongsManager>(context, listen: false);
-
     if (_editedSong.id == null) {
       await songsManager.addSong(_editedSong);
     } else {
       await songsManager.updateSong(_editedSong);
     }
-
-    if (mounted) context.pop();
+    if (mounted) context.pop(true);
   }
 
   @override
@@ -78,14 +87,14 @@ class _EditSongScreenState extends State<EditSongScreen> {
           key: _formKey,
           child: ListView(
             children: [
-              _buildTextField(
+              _buildTextFieldWithController(
                 label: 'Tên bài hát',
-                initial: _editedSong.songName,
+                controller: _songNameController,
                 onSaved: (v) => _editedSong = _editedSong.copyWith(songName: v),
               ),
-              _buildTextField(
+              _buildTextFieldWithController(
                 label: 'Tác giả',
-                initial: _editedSong.author,
+                controller: _authorController,
                 onSaved: (v) => _editedSong = _editedSong.copyWith(author: v),
               ),
               const SizedBox(height: 16),
@@ -108,13 +117,13 @@ class _EditSongScreenState extends State<EditSongScreen> {
     );
   }
 
-  Widget _buildTextField({
+  Widget _buildTextFieldWithController({
     required String label,
-    required String initial,
+    required TextEditingController controller,
     required Function(String) onSaved,
   }) {
     return TextFormField(
-      initialValue: initial,
+      controller: controller,
       decoration: InputDecoration(labelText: label),
       validator: (value) =>
           value == null || value.isEmpty ? 'Required field' : null,
@@ -165,10 +174,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
   }
 
   Widget _buildSongPicker() {
-    if (_editedSong.id != null) {
-      return const SizedBox();
-    }
-
+    if (_editedSong.id != null) return const SizedBox();
     return _filePicker(
       label: "Chọn tập tin bài hát (.mp3)",
       current: _editedSong.songFile,
@@ -178,6 +184,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
           _editedSong = _editedSong.copyWith(songFile: file);
         });
       },
+      allowedExtensions: ['mp3'],
     );
   }
 
@@ -191,6 +198,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
           _editedSong = _editedSong.copyWith(lrcFile: file);
         });
       },
+      allowedExtensions: ['lrc'],
     );
   }
 
@@ -204,6 +212,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
           _editedSong = _editedSong.copyWith(lyricFile: file);
         });
       },
+      allowedExtensions: ['txt'],
     );
   }
 
@@ -212,6 +221,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
     required File? current,
     required String url,
     required void Function(File) onPicked,
+    required List<String> allowedExtensions,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,12 +238,12 @@ class _EditSongScreenState extends State<EditSongScreen> {
               icon: const Icon(Icons.upload_file),
               label: const Text("Chọn tập tin"),
               onPressed: () async {
-                final picker = ImagePicker();
-                final result = await picker.pickImage(
-                  source: ImageSource.gallery,
+                final result = await FilePicker.platform.pickFiles(
+                  type: FileType.custom,
+                  allowedExtensions: allowedExtensions,
                 );
-                if (result == null) return;
-                onPicked(File(result.path));
+                if (result == null || result.files.isEmpty) return;
+                onPicked(File(result.files.first.path!));
               },
             ),
           ],
@@ -243,8 +253,7 @@ class _EditSongScreenState extends State<EditSongScreen> {
   }
 
   Widget _buildSingerSelector() {
-    final singers = Provider.of<SingersManager>(context).singers;
-
+    final singers = Provider.of<SingersManager>(context, listen: false).singers;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -274,8 +283,10 @@ class _EditSongScreenState extends State<EditSongScreen> {
   }
 
   Widget _buildCategorySelector() {
-    final categories = Provider.of<CategoriesManager>(context).categories;
-
+    final categories = Provider.of<CategoriesManager>(
+      context,
+      listen: false,
+    ).categories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

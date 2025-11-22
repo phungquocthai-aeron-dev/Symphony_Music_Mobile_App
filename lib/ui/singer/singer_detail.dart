@@ -182,17 +182,29 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
 
                           const SizedBox(width: 12),
 
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: themeProvider.primaryColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.play_arrow,
-                              color: Colors.white,
-                              size: 28,
+                          GestureDetector(
+                            onTap: songs.isEmpty
+                                ? null
+                                : () {
+                                    final musicProvider = context
+                                        .read<MusicPlayerProvider>();
+                                    musicProvider.updatePlaylist(
+                                      songs,
+                                      autoPlayFirst: true,
+                                    );
+                                  },
+                            child: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: themeProvider.primaryColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.play_arrow,
+                                color: Colors.white,
+                                size: 28,
+                              ),
                             ),
                           ),
                         ],
@@ -258,49 +270,6 @@ class _SingerDetailScreenState extends State<SingerDetailScreen> {
                                 color: themeProvider.lightGreyColor,
                                 fontSize: 12,
                               ),
-                            ),
-
-                            trailing: PopupMenuButton<String>(
-                              color: themeProvider.darkGreyColor,
-                              icon: Icon(
-                                Icons.more_vert,
-                                color: themeProvider.textPrimary,
-                              ),
-                              onSelected: (value) {
-                                if (value == 'favorite') {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Đã thêm vào yêu thích'),
-                                    ),
-                                  );
-                                } else if (value == 'playlist') {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Đã thêm vào playlist'),
-                                    ),
-                                  );
-                                }
-                              },
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  value: 'favorite',
-                                  child: Text(
-                                    'Thêm vào yêu thích',
-                                    style: TextStyle(
-                                      color: themeProvider.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: 'playlist',
-                                  child: Text(
-                                    'Thêm vào playlist',
-                                    style: TextStyle(
-                                      color: themeProvider.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ),
 
                             onTap: () {

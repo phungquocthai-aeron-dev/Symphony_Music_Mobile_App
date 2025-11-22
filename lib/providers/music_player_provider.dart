@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:symphony_music_app/models/singer.dart';
 import 'package:symphony_music_app/utils/pocketbase_client.dart';
 import '../models/song.dart';
 import 'dart:math';

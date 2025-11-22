@@ -14,7 +14,6 @@ class UserSongsScreen extends StatefulWidget {
 
 class _UserSongsScreenState extends State<UserSongsScreen> {
   bool _isLoading = false;
-  List<Song> _ownerSongs = [];
 
   @override
   void initState() {
@@ -26,18 +25,10 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
 
   Future<void> _loadSongs() async {
     setState(() => _isLoading = true);
-
-    final songsManager = context.read<SongsManager>();
-
-    await songsManager.fetchSongs();
-    final ownerSongs = await songsManager.findSongsByOwnerSinger();
-
-    if (!mounted) return;
-
-    setState(() {
-      _ownerSongs = ownerSongs;
-      _isLoading = false;
-    });
+    await context.read<SongsManager>().fetchSongs();
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -51,7 +42,7 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
             onPressed: () async {
               final result = await context.push('/my-songs/new');
               if (result == true) {
-                _loadSongs(); // refresh lại
+                _loadSongs();
               }
             },
           ),
@@ -59,19 +50,43 @@ class _UserSongsScreenState extends State<UserSongsScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _ownerSongs.isEmpty
-          ? const Center(child: Text('Bạn chưa đăng bài hát nào'))
-          : RefreshIndicator(
-              onRefresh: _loadSongs,
-              child: ListView.builder(
-                itemCount: _ownerSongs.length,
-                itemBuilder: (_, i) => Column(
-                  children: [
-                    UserSongListTile(song: _ownerSongs[i]),
-                    const Divider(),
-                  ],
-                ),
-              ),
+          : Consumer<SongsManager>(
+              builder: (context, songsManager, _) {
+                return FutureBuilder<List<Song>>(
+                  future: songsManager.findSongsByOwnerSinger(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    if (snapshot.hasError) {
+                      return Center(child: Text('Lỗi: ${snapshot.error}'));
+                    }
+
+                    final ownerSongs = snapshot.data ?? [];
+
+                    if (ownerSongs.isEmpty) {
+                      return const Center(
+                        child: Text('Bạn chưa đăng bài hát nào'),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      onRefresh: _loadSongs,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 150),
+                        itemCount: ownerSongs.length,
+                        itemBuilder: (_, i) => Column(
+                          children: [
+                            UserSongListTile(song: ownerSongs[i]),
+                            const Divider(),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
     );
   }
