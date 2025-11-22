@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/playlist.dart';
 import '../../models/song.dart';
 import '../../providers/music_player_provider.dart';
 import '../../providers/playlist_song_provider.dart';
+import '../../managers/singers_manager.dart';
 import '../../services/songs_service.dart';
 import 'package:symphony_music_app/ui/song/song_lib/widgets/play_mode_modal.dart';
 import '../../utils/pocketbase_client.dart';
@@ -19,6 +21,8 @@ class PlaylistSongsScreen extends StatefulWidget {
 
 class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   final SongsService _songsService = SongsService();
+  ThemeProvider get theme => context.watch<ThemeProvider>();
+
   List<Song> playlistSongs = [];
   List<Song> filteredSongs = [];
   bool isLoading = true;
@@ -45,14 +49,12 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
       }
 
       final songs = await _songsService.fetchSongsByIds(playlist.songIds);
-
       setState(() {
         playlistSongs = songs;
         filteredSongs = List.from(songs);
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading playlist songs: $e');
       setState(() {
         hasError = true;
         isLoading = false;
@@ -72,7 +74,13 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
           .where(
             (s) =>
                 s.songName.toLowerCase().contains(searchQuery.toLowerCase()) ||
-                s.author.toLowerCase().contains(searchQuery.toLowerCase()),
+                context
+                    .read<SingersManager>()
+                    .findByIds(s.singerIds)
+                    .map((s) => s.stageName)
+                    .join(', ')
+                    .toLowerCase()
+                    .contains(searchQuery.toLowerCase()),
           )
           .toList();
       _sortSongs(sortType);
@@ -104,13 +112,15 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   void _filterSongs(String query) {
     setState(() {
       searchQuery = query;
-      filteredSongs = playlistSongs
-          .where(
-            (song) =>
-                song.songName.toLowerCase().contains(query.toLowerCase()) ||
-                song.author.toLowerCase().contains(query.toLowerCase()),
-          )
-          .toList();
+      final singersManager = context.read<SingersManager>();
+      filteredSongs = playlistSongs.where((song) {
+        final singerNames = singersManager
+            .findByIds(song.singerIds)
+            .map((s) => s.stageName)
+            .join(', ');
+        return song.songName.toLowerCase().contains(query.toLowerCase()) ||
+            singerNames.toLowerCase().contains(query.toLowerCase());
+      }).toList();
     });
     _sortSongs(sortType);
   }
@@ -118,10 +128,21 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   void _sortSongs(String type) {
     setState(() {
       sortType = type;
+      final singersManager = context.read<SingersManager>();
       if (type == "Tên bài hát") {
         filteredSongs.sort((a, b) => a.songName.compareTo(b.songName));
       } else if (type == "Ca sĩ") {
-        filteredSongs.sort((a, b) => a.author.compareTo(b.author));
+        filteredSongs.sort((a, b) {
+          final nameA = singersManager
+              .findByIds(a.singerIds)
+              .map((s) => s.stageName)
+              .join(', ');
+          final nameB = singersManager
+              .findByIds(b.singerIds)
+              .map((s) => s.stageName)
+              .join(', ');
+          return nameA.compareTo(nameB);
+        });
       } else {
         filteredSongs.sort(
           (a, b) => widget.playlist.songIds
@@ -134,7 +155,6 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
 
   void showSongOptions(BuildContext context, Song song) {
     final provider = context.read<PlaylistsProvider>();
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.black.withOpacity(0.95),
@@ -160,7 +180,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                   await _refreshSongs();
                 },
               ),
-              const Divider(color: Colors.white24),
+              Divider(color: theme.lightGreyColor),
               ListTile(
                 leading: const Icon(Icons.edit, color: Colors.white),
                 title: const Text(
@@ -183,6 +203,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
   @override
   Widget build(BuildContext context) {
     final musicProvider = context.watch<MusicPlayerProvider>();
+    final singersManager = context.read<SingersManager>();
 
     if (isLoading) {
       return const Scaffold(
@@ -206,7 +227,6 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.black,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -215,13 +235,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
             backgroundColor: const Color(0xFF1E3163),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFF0D47A1), Colors.black],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
+                decoration: BoxDecoration(gradient: theme.backgroundGradient),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 60, left: 16, right: 16),
                   child: Column(
@@ -229,8 +243,8 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                     children: [
                       Text(
                         widget.playlist.playlistName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: theme.textPrimary,
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                         ),
@@ -238,7 +252,7 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                       const SizedBox(height: 6),
                       Text(
                         "${playlistSongs.length} bài hát",
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(color: theme.textPrimary),
                       ),
                       const Spacer(),
                       Row(
@@ -259,11 +273,11 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                           const SizedBox(width: 8),
                           CircleAvatar(
                             radius: 25,
-                            backgroundColor: Colors.greenAccent,
+                            backgroundColor: theme.primaryColor,
                             child: IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.play_arrow,
-                                color: Colors.black,
+                                color: theme.blackColor,
                               ),
                               onPressed: () {
                                 if (filteredSongs.isNotEmpty) {
@@ -286,13 +300,13 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
               padding: const EdgeInsets.all(16.0),
               child: TextField(
                 onChanged: _filterSongs,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: theme.textPrimary),
                 decoration: InputDecoration(
-                  hintText: "Tìm kiếm bài hát",
-                  hintStyle: const TextStyle(color: Colors.white54),
-                  prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                  hintText: "Tìm kiếm bài hát hoặc ca sĩ",
+                  hintStyle: TextStyle(color: theme.textPrimary),
+                  prefixIcon: Icon(Icons.search, color: theme.whiteColor),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.1),
+                  fillColor: theme.darkGreyColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide.none,
@@ -314,8 +328,15 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
               : SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final song = filteredSongs[index];
+                    final isCurrentSong =
+                        musicProvider.currentSong?.id == song.id;
+                    final singerNames = singersManager
+                        .findByIds(song.singerIds)
+                        .map((s) => s.stageName)
+                        .join(', ');
+
                     return Card(
-                      color: Colors.grey[900],
+                      color: theme.darkGreyColor,
                       margin: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 4,
@@ -343,23 +364,26 @@ class _PlaylistSongsScreenState extends State<PlaylistSongsScreen> {
                         ),
                         title: Text(
                           song.songName,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            fontWeight: isCurrentSong
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isCurrentSong
+                                ? theme.primaryColor
+                                : theme.textPrimary,
+                          ),
                         ),
                         subtitle: Text(
-                          song.author,
-                          style: const TextStyle(color: Colors.white54),
+                          singerNames,
+                          style: const TextStyle(color: Colors.white70),
                         ),
                         trailing: IconButton(
-                          icon: const Icon(
-                            Icons.more_vert,
-                            color: Colors.white70,
-                          ),
+                          icon: Icon(Icons.more_vert, color: theme.whiteColor),
                           onPressed: () => showSongOptions(context, song),
                         ),
                         onTap: () {
-                          final player = context.read<MusicPlayerProvider>();
-                          player.updatePlaylist(filteredSongs);
-                          player.playSong(song);
+                          musicProvider.updatePlaylist(filteredSongs);
+                          musicProvider.playSong(song);
                         },
                       ),
                     );

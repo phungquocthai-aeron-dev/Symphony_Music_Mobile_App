@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import '../../models/playlist.dart';
 import '../../providers/playlist_song_provider.dart';
 
@@ -16,6 +17,7 @@ class PlaylistFormScreen extends StatefulWidget {
 
 class _PlaylistFormScreenState extends State<PlaylistFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  ThemeProvider get theme => context.watch<ThemeProvider>();
   late TextEditingController _nameController;
   bool isSaving = false;
 
@@ -79,51 +81,55 @@ class _PlaylistFormScreenState extends State<PlaylistFormScreen> {
   Widget build(BuildContext context) {
     final isEditing = widget.playlist != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Chỉnh sửa playlist' : 'Tạo playlist mới'),
-        backgroundColor: Colors.black,
-      ),
-      backgroundColor: Colors.black,
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _nameController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: "Tên playlist",
-                  labelStyle: const TextStyle(color: Colors.white70),
-                  filled: true,
-                  fillColor: Colors.white12,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Không được để trống'
-                    : null,
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: isSaving ? null : _savePlaylist,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.greenAccent,
-                  minimumSize: const Size.fromHeight(50),
-                ),
-                child: Text(
-                  isEditing ? 'Cập nhật' : 'Tạo mới',
-                  style: const TextStyle(color: Colors.black, fontSize: 16),
-                ),
-              ),
-            ],
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(isEditing ? 'Chỉnh sửa playlist' : 'Tạo playlist mới'),
+            backgroundColor: theme.blackColor,
           ),
-        ),
-      ),
+          backgroundColor: theme.blackColor,
+          body: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    style: TextStyle(color: theme.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: "Tên playlist",
+                      labelStyle: TextStyle(color: theme.textPrimary),
+                      filled: true,
+                      fillColor: Colors.white12,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    validator: (value) => value == null || value.isEmpty
+                        ? 'Không được để trống'
+                        : null,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: isSaving ? null : _savePlaylist,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primaryColor,
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                    child: Text(
+                      isEditing ? 'Cập nhật' : 'Tạo mới',
+                      style: const TextStyle(color: Colors.black, fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

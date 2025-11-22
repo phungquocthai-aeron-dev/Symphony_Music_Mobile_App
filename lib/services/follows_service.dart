@@ -8,7 +8,8 @@ class FollowService {
       // Kiểm tra đã follow chưa
       final existing = await pb
           .collection('follows')
-          .getFullList(filter: 'user_id="$userId" && singerId="$singerId"');
+          .getFullList(filter: 'user_id="$userId" && singer_id="$singerId"');
+
       if (existing.isNotEmpty) return false; // đã follow
 
       await pb
@@ -16,10 +17,12 @@ class FollowService {
           .create(
             body: {
               'user_id': userId,
-              'singerId': singerId,
+
+              'singer_id': singerId,
               'followAt': DateTime.now().toIso8601String(),
             },
           );
+
       return true;
     } catch (e) {
       print('Error follow singer: $e');
@@ -33,7 +36,8 @@ class FollowService {
 
       final existing = await pb
           .collection('follows')
-          .getFullList(filter: 'user_id="$userId" && singerId="$singerId"');
+          .getFullList(filter: 'user_id="$userId" && singer_id="$singerId"');
+
       if (existing.isEmpty) return false; // chưa follow
 
       await pb.collection('follows').delete(existing.first.id);
@@ -50,7 +54,8 @@ class FollowService {
       final records = await pb
           .collection('follows')
           .getFullList(filter: 'user_id="$userId"');
-      return records.map((r) => r.getStringValue('singerId')).toList();
+
+      return records.map((r) => r.getStringValue('singer_id')).toList();
     } catch (e) {
       print('Error fetching followed singers: $e');
       return [];

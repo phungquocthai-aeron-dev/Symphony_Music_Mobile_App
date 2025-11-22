@@ -15,6 +15,7 @@ import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_song.dart';
+
 import 'package:symphony_music_app/ui/profile/profile_screen.dart';
 import 'package:symphony_music_app/ui/search/search_home_screen.dart';
 import 'package:symphony_music_app/ui/search/search_screen.dart';
@@ -191,6 +192,8 @@ final GoRouter appRouter = GoRouter(
             return EditAlbumScreen(album: album);
           },
         ),
+
+        //profile
         GoRoute(
           path: '/profile',
           name: 'profile',

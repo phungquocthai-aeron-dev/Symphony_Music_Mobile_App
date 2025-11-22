@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:symphony_music_app/models/song.dart';
+import 'package:symphony_music_app/managers/follows_manager.dart';
+import 'package:symphony_music_app/managers/singers_manager.dart';
 
 class ArtistIntroCard extends StatelessWidget {
   final Song song;
@@ -10,6 +13,12 @@ class ArtistIntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final followManager = context.watch<FollowManager>();
+    final singerManager = context.watch<SingersManager>();
+
+    final singers = singerManager.findByIds(song.singerIds);
+    final mainSinger = singers.isNotEmpty ? singers.first : null;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -20,12 +29,13 @@ class ArtistIntroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Ảnh ca sĩ
             Stack(
               children: [
                 ClipRRect(
-                  child: song.songImgUrl.isNotEmpty
+                  child: mainSinger != null && mainSinger.avatarUrl.isNotEmpty
                       ? Image.network(
-                          song.songImgUrl,
+                          mainSinger.avatarUrl,
                           width: double.infinity,
                           height: 180,
                           fit: BoxFit.cover,
@@ -40,7 +50,7 @@ class ArtistIntroCard extends StatelessWidget {
                           height: 180,
                           color: Colors.grey.shade300,
                           child: const Icon(
-                            Icons.music_note,
+                            Icons.person,
                             size: 60,
                             color: Colors.grey,
                           ),
@@ -67,80 +77,83 @@ class ArtistIntroCard extends StatelessWidget {
                 ),
               ],
             ),
-
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Text(
-                              song.author,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
+                  if (mainSinger != null) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            mainSinger.stageName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.verified,
-                              color: Colors.blue,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                      OutlinedButton(
-                        onPressed: () {
-                          // nút theo dõi
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.white54),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
                           ),
                         ),
-                        child: const Text(
-                          "Đang theo dõi",
-                          style: TextStyle(fontSize: 13, color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    "????? người nghe hằng tháng",
-                    style: TextStyle(fontSize: 13, color: Colors.white70),
-                  ),
-                  const SizedBox(height: 12),
-                  Text.rich(
-                    TextSpan(
-                      text: "${song.author}, thêm database ",
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
-                      children: const [
-                        TextSpan(
-                          text: " xem thêm",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
+                        OutlinedButton(
+                          onPressed: () => followManager.toggleFollow(
+                            mainSinger.id.toString(),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.white54),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
+                          child: Text(
+                            followManager.isFollowing(mainSinger.id.toString())
+                                ? "Đang theo dõi"
+                                : "Theo dõi",
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "${song.totalListens} người nghe hằng tháng",
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text.rich(
+                      TextSpan(
+                        text: "${mainSinger.stageName}, là....... ",
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                        ),
+                        children: const [
+                          TextSpan(
+                            text: " xem thêm",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    const Text(
+                      "Không có thông tin nghệ sĩ",
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ],
                 ],
               ),
             ),
