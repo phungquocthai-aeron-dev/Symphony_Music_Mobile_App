@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/songs_manager.dart';
+import 'package:symphony_music_app/models/playlist.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/managers/albums_manager.dart';
 import 'package:symphony_music_app/ui/album/album_detail_screen.dart';
@@ -13,6 +14,7 @@ import 'package:symphony_music_app/ui/home.dart';
 import 'package:symphony_music_app/ui/favorite.dart';
 import 'package:symphony_music_app/ui/lyric/lyric.dart';
 import 'package:symphony_music_app/ui/playlist/playlist_screen.dart';
+import 'package:symphony_music_app/ui/playlist/playlist_song.dart';
 import 'package:symphony_music_app/ui/profile/profile_screen.dart';
 import 'package:symphony_music_app/ui/search/search_home_screen.dart';
 import 'package:symphony_music_app/ui/search/search_screen.dart';
@@ -193,6 +195,16 @@ final GoRouter appRouter = GoRouter(
           path: '/profile',
           name: 'profile',
           builder: (context, state) => ProfileScreen(),
+        ),
+
+        // Playlist
+        GoRoute(
+          path: '/playlist',
+          name: 'playlist',
+          builder: (context, state) {
+            final playlist = state.extra as Playlist;
+            return PlaylistSongsScreen(playlist: playlist);
+          },
         ),
       ],
     ),

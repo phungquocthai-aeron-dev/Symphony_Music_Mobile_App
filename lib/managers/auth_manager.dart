@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:symphony_music_app/services/users_service.dart';
 
 import '../../models/user.dart';
 import '../../services/auth_service.dart';
@@ -67,5 +68,20 @@ class AuthManager with ChangeNotifier {
     await _authService.logout();
     _loggedInUser = null;
     notifyListeners();
+  }
+
+  Future<User?> updateCurrentUser(User updatedUser) async {
+    final userService = UsersService();
+    try {
+      final result = await userService.updateUser(updatedUser);
+      if (result != null) {
+        _loggedInUser = result;
+        notifyListeners();
+      }
+      return result;
+    } catch (e) {
+      print('Update user error: $e');
+      return null;
+    }
   }
 }

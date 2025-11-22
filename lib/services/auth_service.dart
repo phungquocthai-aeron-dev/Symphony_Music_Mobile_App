@@ -113,14 +113,13 @@ class AuthService {
       final authRecord = await pb
           .collection('users')
           .authWithPassword(email, password);
+      final Map<String, dynamic> rawJson = authRecord.record!.toJson();
 
-      // LƯU VÀO STORAGE ĐỂ LẦN SAU DÙNG
-      // await SecureStorage.write(
-      //   'current_user',
-      //   jsonEncode(authRecord.record.toJson()),
-      // );
+      final user = User.fromJson(authRecord.record.toJson());
 
-      return User.fromJson(authRecord.record.toJson());
+      return user.copyWith(
+        avatarUrl: _getFileUrl(pb, authRecord.record, 'avatar'),
+      );
     } catch (error) {
       if (error is ClientException) {
         throw Exception('Email hoặc mật khẩu không đúng');
@@ -139,7 +138,10 @@ class AuthService {
     final pb = await getPocketbaseInstance();
 
     if (pb.authStore.isValid && pb.authStore.model != null) {
-      return User.fromJson(pb.authStore.model!.toJson());
+      final user = User.fromJson(pb.authStore.model!.toJson());
+      return user.copyWith(
+        avatarUrl: _getFileUrl(pb, pb.authStore.model!, 'avatar'),
+      );
     }
     return null;
   }

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:symphony_music_app/managers/auth_manager.dart';
+import 'package:symphony_music_app/models/playlist.dart';
+import 'package:symphony_music_app/providers/playlist_song_provider.dart';
+import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/ui/profile/profile_setting.dart';
 import 'package:symphony_music_app/models/user.dart';
-import 'package:symphony_music_app/services/users_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,20 +18,24 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   User? _currentUser;
   bool _loading = true;
-  final _usersService = UsersService();
+  late AuthManager _authManager;
+  late PlaylistsProvider playlistsProvider;
 
   @override
   void initState() {
     super.initState();
-    _fetchUser();
+    _authManager = context.read<AuthManager>();
+    playlistsProvider = context.read<PlaylistsProvider>();
+    _fetchData();
   }
 
-  Future<void> _fetchUser() async {
+  Future<void> _fetchData() async {
     try {
-      final users = await _usersService.fetchUsers();
-      if (users.isNotEmpty) {
+      _currentUser = await _authManager.user;
+      if (_currentUser != null) {
+        // Truyền userId hiện tại
+        await playlistsProvider.fetchPlaylists(_currentUser!.id);
         setState(() {
-          _currentUser = users.first; // lấy user đầu tiên
           _loading = false;
         });
       } else {
@@ -40,156 +49,178 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
-      );
-    }
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        if (_loading) {
+          return Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: themeProvider.whiteColor),
+            ),
+          );
+        }
 
-    if (_currentUser == null) {
-      return const Scaffold(
-        body: Center(
-          child: Text(
-            'Không có dữ liệu người dùng',
-            style: TextStyle(color: Colors.white),
-          ),
-        ),
-      );
-    }
+        if (_currentUser == null) {
+          return Scaffold(
+            body: Center(
+              child: Text(
+                'Không có dữ liệu người dùng',
+                style: TextStyle(color: themeProvider.whiteColor),
+              ),
+            ),
+          );
+        }
 
-    final username = _currentUser!.fullname;
-    final avatarUrl =
-        _currentUser!.avatarUrl; // đã là URL public từ fetchUsers()
-
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFe26da3), Colors.black],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
+        final username = _currentUser!.fullname;
+        final avatarUrl = _currentUser!.avatarUrl;
+        final provider = context.watch<PlaylistsProvider>();
+        List<Playlist> playlists = provider.items;
+        return Scaffold(
+          body: Container(
+            decoration: BoxDecoration(color: themeProvider.blackColor),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
                 ),
-                const SizedBox(height: 10),
-                Center(
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: 50,
-                        backgroundColor: Colors.grey[800],
-                        backgroundImage:
-                            (avatarUrl != null && avatarUrl.isNotEmpty)
-                            ? NetworkImage(avatarUrl)
-                            : null,
-                        child: (avatarUrl == null || avatarUrl.isEmpty)
-                            ? const Icon(
-                                Icons.person,
-                                size: 50,
-                                color: Colors.white70,
-                              )
-                            : null,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        username,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      OutlinedButton(
-                        onPressed: () async {
-                          if (_currentUser == null) return;
-
-                          final updatedUser = await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ProfileSetting(user: _currentUser!),
-                            ),
-                          );
-
-                          if (updatedUser != null && mounted) {
-                            setState(() => _currentUser = updatedUser);
-                          }
-                        },
-                        child: const Text('Chỉnh sửa'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-                const Text(
-                  'Danh sách phát',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: (avatarUrl != null && avatarUrl.isNotEmpty)
-                          ? Image.network(
-                              avatarUrl,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  const Icon(
-                                    Icons.broken_image,
-                                    size: 50,
-                                    color: Colors.grey,
-                                  ),
-                            )
-                          : Image.asset(
-                              'assets/user_avatars/user_avatar.jpg',
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                            ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: themeProvider.whiteColor,
+                      ),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    const SizedBox(width: 15),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 50,
+                            backgroundColor: themeProvider.lightGreyColor,
+                            backgroundImage:
+                                (avatarUrl != null && avatarUrl.isNotEmpty)
+                                ? NetworkImage(avatarUrl)
+                                : null,
+                            child: (avatarUrl == null || avatarUrl.isEmpty)
+                                ? Icon(
+                                    Icons.person,
+                                    size: 50,
+                                    color: themeProvider.whiteColor,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            username,
+                            style: TextStyle(
+                              color: themeProvider.whiteColor,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          OutlinedButton(
+                            onPressed: () async {
+                              if (_currentUser == null) return;
+
+                              final updatedUser = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      ProfileSetting(user: _currentUser!),
+                                ),
+                              );
+
+                              if (updatedUser != null && mounted) {
+                                setState(() => _currentUser = updatedUser);
+                              }
+                            },
+                            child: const Text('Chỉnh sửa'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                    Text(
+                      'Danh sách phát',
+                      style: TextStyle(
+                        color: themeProvider.whiteColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 15),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'AdoList',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          '0 lượt lưu',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
+                      children: [
+                        playlists.isEmpty
+                            ? Center(
+                                child: Text(
+                                  "Bạn chưa có playlist nào.",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: themeProvider.whiteColor,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: playlists.length,
+                                itemBuilder: (context, index) {
+                                  final playlist = playlists[index];
+                                  return Card(
+                                    color: themeProvider.darkGreyColor,
+                                    margin: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                            horizontal: 16,
+                                          ),
+                                      leading: Icon(
+                                        Icons.queue_music,
+                                        color: themeProvider.primaryColor,
+                                      ),
+                                      title: Text(
+                                        playlist.playlistName,
+                                        style: TextStyle(
+                                          color: themeProvider.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        "${playlist.songIds.length} bài hát",
+                                        style: TextStyle(
+                                          color: themeProvider.lightGreyColor,
+                                        ),
+                                      ),
+                                      onTap: () => context.goNamed(
+                                        'playlist',
+                                        extra: playlist,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                       ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

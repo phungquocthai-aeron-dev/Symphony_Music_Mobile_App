@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:symphony_music_app/services/auth_service.dart';
 import 'package:symphony_music_app/ui/auth/custom_text_field.dart';
-import 'login_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -157,12 +156,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.transparent,
-                    child: Icon(Icons.pets, size: 60, color: Colors.blueAccent),
+                  Image.asset(
+                    'assets/other_images/app_icon.png',
+                    width: 60,
+                    height: 60,
+                    fit: BoxFit.contain,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   const Text(
                     'Đăng Ký',
                     style: TextStyle(
@@ -262,6 +262,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       : const Text(
                           'Đăng ký',
                           style: TextStyle(
+                            color: Colors.white70,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
