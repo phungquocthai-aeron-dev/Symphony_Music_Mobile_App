@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:symphony_music_app/managers/auth_manager.dart';
 import 'package:symphony_music_app/managers/follows_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
+import 'package:symphony_music_app/models/singer.dart';
 import 'package:symphony_music_app/providers/theme_provider.dart';
 import 'package:symphony_music_app/services/local_notifi.dart';
 import 'package:symphony_music_app/models/user.dart';
@@ -71,12 +72,23 @@ class _SongScreenState extends State<SongScreen> {
     final currentSong = musicProvider.currentSong ?? widget.song;
 
     try {
+      final singerManager = context.read<SingersManager>();
+      final singers = singerManager.findByIds(currentSong.singerIds);
+
+      final singerName = singers.isNotEmpty
+          ? singers.map((s) => s.stageName).join(', ')
+          : "Nghệ sĩ";
+
       if (_favoritesManager.isFavorite(_user!.id, currentSong.id!)) {
         await _favoritesManager.removeFavorite(_user!.id, currentSong.id!);
       } else {
         await _favoritesManager.addFavorite(_user!.id, currentSong.id!);
-        await NotificationService.showFavoriteAddedNotification(currentSong);
+        await NotificationService.showFavoriteAddedNotification(
+          currentSong,
+          singerName,
+        );
       }
+
       setState(() {});
     } catch (e) {
       print("Lỗi khi thao tác yêu thích: $e");
@@ -188,11 +200,32 @@ class _SongScreenState extends State<SongScreen> {
                                         listen: false,
                                       ).currentSong ??
                                       widget.song;
-                                  return SongInfo(
-                                    key: ValueKey(currentSong.id),
-                                    song: currentSong,
-                                    isFavorite: isFav,
-                                    onFavoriteToggle: _toggleFavorite,
+                                  return Selector2<
+                                    MusicPlayerProvider,
+                                    SingersManager,
+                                    (Song, List<Singer>)
+                                  >(
+                                    selector:
+                                        (_, musicProvider, singerManager) {
+                                          final currentSong =
+                                              musicProvider.currentSong ??
+                                              widget.song;
+                                          final singers = singerManager
+                                              .findByIds(currentSong.singerIds);
+                                          return (currentSong, singers);
+                                        },
+                                    builder: (_, data, __) {
+                                      final currentSong = data.$1;
+                                      final singers = data.$2;
+
+                                      return SongInfo(
+                                        key: ValueKey(currentSong.id),
+                                        song: currentSong,
+                                        singers: singers,
+                                        isFavorite: isFav,
+                                        onFavoriteToggle: _toggleFavorite,
+                                      );
+                                    },
                                   );
                                 },
                               ),
@@ -217,12 +250,24 @@ class _SongScreenState extends State<SongScreen> {
                                         ExtraCard(
                                           text:
                                               "Các bài hát của $mainSingerName",
-                                          onTap: () {},
+                                          onTap: () {
+                                            if (singers.isNotEmpty) {
+                                              context.push(
+                                                '/singer/${singers.first.id}',
+                                              );
+                                            }
+                                          },
                                         ),
                                         const SizedBox(width: 10),
                                         ExtraCard(
                                           text: "Tương tự như $mainSingerName",
-                                          onTap: () {},
+                                          onTap: () {
+                                            if (singers.isNotEmpty) {
+                                              context.push(
+                                                '/singer/${singers.first.id}',
+                                              );
+                                            }
+                                          },
                                         ),
                                         const SizedBox(width: 10),
                                         ExtraCard(

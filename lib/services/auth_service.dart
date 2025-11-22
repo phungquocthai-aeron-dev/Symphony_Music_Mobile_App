@@ -50,6 +50,7 @@ class AuthService {
         throw Exception('Email đã được sử dụng');
       }
     } catch (e) {
+      print(e);
       if (e is! Exception || !e.toString().contains('Email đã được sử dụng')) {
         print(e);
         throw Exception('Lỗi kiểm tra email');

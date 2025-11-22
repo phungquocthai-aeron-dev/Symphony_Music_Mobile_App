@@ -68,7 +68,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() {
       _passwordError = value.isEmpty
           ? 'Vui lòng nhập mật khẩu'
-          : value.length < 7
+          : value.length <= 7
           ? 'Mật khẩu phải ít nhất 8 ký tự'
           : null;
     });

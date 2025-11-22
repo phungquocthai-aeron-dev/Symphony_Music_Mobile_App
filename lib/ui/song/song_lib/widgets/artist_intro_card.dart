@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:symphony_music_app/models/song.dart';
 import 'package:symphony_music_app/managers/follows_manager.dart';
 import 'package:symphony_music_app/managers/singers_manager.dart';
+import 'package:go_router/go_router.dart';
 
 class ArtistIntroCard extends StatelessWidget {
   final Song song;
@@ -20,7 +21,7 @@ class ArtistIntroCard extends StatelessWidget {
     final mainSinger = singers.isNotEmpty ? singers.first : null;
 
     return InkWell(
-      onTap: onTap,
+      onTap: () => context.push('/singer/${mainSinger?.id}'),
       borderRadius: BorderRadius.circular(12),
       child: Card(
         color: Colors.grey.shade900,

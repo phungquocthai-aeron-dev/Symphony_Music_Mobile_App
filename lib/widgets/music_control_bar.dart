@@ -263,7 +263,6 @@ class _ControlButtons extends StatelessWidget {
                     final isFav = favorites.any((f) => f.songId == song.id);
 
                     if (isFav) {
-                      // Đã có trong yêu thích -> thông báo
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text("Bài hát đã có trong yêu thích."),
@@ -271,17 +270,27 @@ class _ControlButtons extends StatelessWidget {
                         ),
                       );
                     } else {
+                      // Lấy danh sách ca sĩ từ manager
+                      final singers = context.read<SingersManager>().findByIds(
+                        song.singerIds,
+                      );
+                      final singerName = singers.isNotEmpty
+                          ? singers.map((s) => s.stageName).join(', ')
+                          : "Nghệ sĩ";
+
                       await favoritesService.addFavorite(user.id, song.id!);
+                      // Gửi thông báo với tên ca sĩ
                       await NotificationService.showFavoriteAddedNotification(
                         song,
+                        singerName,
                       );
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Đã thêm bài hát vào yêu thích."),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
+                      // ScaffoldMessenger.of(context).showSnackBar(
+                      //   const SnackBar(
+                      //     content: Text("Đã thêm bài hát vào yêu thích."),
+                      //     backgroundColor: Colors.green,
+                      //   ),
+                      // );
                     }
                   } catch (e) {
                     ScaffoldMessenger.of(context).showSnackBar(
