@@ -12,7 +12,8 @@ class SongsManager with ChangeNotifier {
   int get songCount => _songs.length;
 
   Future<void> fetchSongs() async {
-    _songs = await _songsService.fetchSongs();
+    final fetched = await _songsService.fetchSongs();
+    _songs = fetched.where((s) => s.isActive).toList();
     notifyListeners();
   }
 
@@ -63,23 +64,6 @@ class SongsManager with ChangeNotifier {
     } catch (e) {
       return null;
     }
-  }
-
-  Future<List<Song>> findSongsByOwnerSinger() async {
-    final pb = await getPocketbaseInstance();
-    final userId = pb.authStore.record?.id;
-
-    if (userId == null) return [];
-
-    final singerRecord = await pb
-        .collection('singers')
-        .getFirstListItem('userId="$userId"');
-
-    final singerId = singerRecord.id;
-
-    return _songs.where((song) {
-      return song.singerIds.contains(singerId);
-    }).toList();
   }
 
   List<Song> findSongsByIds(List<String> songIds) {
@@ -141,5 +125,52 @@ class SongsManager with ChangeNotifier {
 
   List<Song> fetchFavoriteSongs(String userId) {
     return [];
+  }
+
+  Future<bool> updateTotalListens(String id, int newTotal) async {
+    final success = await _songsService.updateTotalListens(id, newTotal);
+
+    if (success) {
+      final index = _songs.indexWhere((s) => s.id == id);
+      if (index >= 0) {
+        _songs[index] = _songs[index].copyWith(totalListens: newTotal);
+        notifyListeners();
+      }
+    }
+
+    return success;
+  }
+
+  // Future<List<Song>> findSongsByOwnerSinger() async {
+  //   final pb = await getPocketbaseInstance();
+  //   final userId = pb.authStore.record?.id;
+
+  //   if (userId == null) return [];
+
+  //   final singerRecord = await pb
+  //       .collection('singers')
+  //       .getFirstListItem('userId="$userId"');
+
+  //   final singerId = singerRecord.id;
+
+  //   return _songs.where((song) {
+  //     return song.singerIds.contains(singerId);
+  //   }).toList();
+  // }
+
+  Future<List<Song>> findSongsByOwnerSinger() async {
+    try {
+      final pb = await getPocketbaseInstance();
+      final userId = pb.authStore.record?.id;
+
+      if (userId == null) return [];
+
+      final songs = await _songsService.getOwnerSongs(userId);
+
+      return songs;
+    } catch (e) {
+      print('Error fetching owner songs: $e');
+      return [];
+    }
   }
 }

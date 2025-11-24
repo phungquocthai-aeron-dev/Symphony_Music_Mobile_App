@@ -254,4 +254,54 @@ class SongsService {
       return songs;
     }
   }
+
+  Future<bool> updateTotalListens(String id, int newTotal) async {
+    try {
+      final pb = await getPocketbaseInstance();
+
+      await pb
+          .collection('songs')
+          .update(id, body: {"total_listens": newTotal});
+
+      return true;
+    } catch (e) {
+      print("Lỗi! Cập nhật tăng lượt nghe bài hát thất bại: $e");
+      return false;
+    }
+  }
+
+  Future<List<Song>> getOwnerSongs(String userId) async {
+    final List<Song> songs = [];
+    try {
+      final pb = await getPocketbaseInstance();
+
+      final singerRecord = await pb
+          .collection('singers')
+          .getFirstListItem('userId="$userId"');
+
+      final singerId = singerRecord.id;
+
+      final songRecords = await pb.collection('songs').getFullList();
+
+      for (final record in songRecords) {
+        final song = Song.fromJson(
+          record.toJson()..addAll({
+            'song_file': _getFileUrl(pb, record, 'song_file'),
+            'song_img': _getFileUrl(pb, record, 'song_img'),
+            'lrc_file': _getFileUrl(pb, record, 'lrc_file'),
+            'lyric_file': _getFileUrl(pb, record, 'lyric_file'),
+          }),
+        );
+
+        if (song.singerIds.contains(singerId)) {
+          songs.add(song);
+        }
+      }
+
+      return songs;
+    } catch (e) {
+      print('Error fetching owner songs: $e');
+      return songs;
+    }
+  }
 }

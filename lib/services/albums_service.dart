@@ -150,4 +150,30 @@ class AlbumsService {
       return false;
     }
   }
+
+  Future<List<Album>> getOwnerAlbums(String userId) async {
+    try {
+      final pb = await getPocketbaseInstance();
+
+      final singerRecord = await pb
+          .collection('singers')
+          .getFirstListItem('userId="$userId"');
+
+      final singerId = singerRecord.id;
+
+      final albumRecords = await pb
+          .collection('albums')
+          .getFullList(filter: 'singer_id="$singerId"');
+
+      return albumRecords.map((record) {
+        return Album.fromJson(
+          record.toJson()
+            ..addAll({'album_img': _getFileUrl(pb, record, 'album_img')}),
+        );
+      }).toList();
+    } catch (e) {
+      print('Error fetching owner albums: $e');
+      return [];
+    }
+  }
 }

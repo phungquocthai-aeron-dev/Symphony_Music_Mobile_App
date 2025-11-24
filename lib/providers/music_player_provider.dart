@@ -13,6 +13,7 @@ class MusicPlayerProvider extends ChangeNotifier {
   final SongsManager songsManger = SongsManager();
   final _favoritesService = FavoritesService();
 
+  bool _hasCountedListen = false;
   Song? _currentSong;
   bool _isPlaying = false;
   bool _isCurrentFavorite = false;
@@ -46,10 +47,33 @@ class MusicPlayerProvider extends ChangeNotifier {
   DateTime _lastUpdate = DateTime.now();
 
   void _initAudioPlayer() {
-    _audioPlayer.onPositionChanged.listen((Duration position) {
+    _audioPlayer.onPositionChanged.listen((Duration position) async {
       _currentPosition = position;
+
+      if (!_hasCountedListen &&
+          _currentSong != null &&
+          position.inSeconds >= 5) {
+        _hasCountedListen = true;
+
+        final oldSong = _currentSong!;
+        final newTotal = oldSong.totalListens + 1;
+
+        final updatedSong = oldSong.copyWith(totalListens: newTotal);
+
+        await songsManger.updateSong(updatedSong);
+
+        _currentSong = updatedSong;
+
+        final playlistIndex = _playlist.indexWhere(
+          (s) => s.id == updatedSong.id,
+        );
+        if (playlistIndex != -1) {
+          _playlist[playlistIndex] = updatedSong;
+        }
+      }
+
       if (DateTime.now().difference(_lastUpdate) >
-          const Duration(milliseconds: 700)) {
+          const Duration(milliseconds: 500)) {
         _lastUpdate = DateTime.now();
         notifyListeners();
       }
@@ -107,6 +131,8 @@ class MusicPlayerProvider extends ChangeNotifier {
 
   Future<void> playSong(Song song) async {
     try {
+      _hasCountedListen = false;
+
       int index = _playlist.indexWhere((s) => s.id == song.id);
 
       if (index != -1) {
@@ -129,6 +155,7 @@ class MusicPlayerProvider extends ChangeNotifier {
   Future<void> _playCurrentSong() async {
     if (_isLoading) return;
     _isLoading = true;
+    _hasCountedListen = false;
 
     try {
       if (_currentSong != null && _currentSong!.songFileUrl.isNotEmpty) {

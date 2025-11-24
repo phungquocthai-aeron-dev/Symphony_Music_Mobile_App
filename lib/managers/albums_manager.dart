@@ -13,7 +13,10 @@ class AlbumsManager with ChangeNotifier {
   int get albumCount => _albums.length;
 
   Future<void> fetchAlbums() async {
-    _albums = await _albumsService.fetchAlbums();
+    final fetchedAlbums = await _albumsService.fetchAlbums();
+
+    _albums = fetchedAlbums.where((a) => a.isActive == true).toList();
+
     notifyListeners();
   }
 
@@ -128,18 +131,34 @@ class AlbumsManager with ChangeNotifier {
     return success;
   }
 
+  // Future<List<Album>> findAlbumsByOwnerSinger() async {
+  //   final pb = await getPocketbaseInstance();
+  //   final userId = pb.authStore.record?.id;
+
+  //   if (userId == null) return [];
+
+  //   final singerRecord = await pb
+  //       .collection('singers')
+  //       .getFirstListItem('userId="$userId"');
+
+  //   final singerId = singerRecord.id;
+
+  //   return _albums.where((album) => album.singerId == singerId).toList();
+  // }
+
   Future<List<Album>> findAlbumsByOwnerSinger() async {
-    final pb = await getPocketbaseInstance();
-    final userId = pb.authStore.record?.id;
+    try {
+      final pb = await getPocketbaseInstance();
+      final userId = pb.authStore.record?.id;
 
-    if (userId == null) return [];
+      if (userId == null) return [];
 
-    final singerRecord = await pb
-        .collection('singers')
-        .getFirstListItem('userId="$userId"');
+      final albums = await _albumsService.getOwnerAlbums(userId);
 
-    final singerId = singerRecord.id;
-
-    return _albums.where((album) => album.singerId == singerId).toList();
+      return albums;
+    } catch (e) {
+      print('Error fetching owner albums from DB: $e');
+      return [];
+    }
   }
 }

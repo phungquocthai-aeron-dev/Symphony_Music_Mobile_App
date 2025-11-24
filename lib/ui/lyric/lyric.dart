@@ -48,7 +48,7 @@ class _LyricScreenState extends State<LyricScreen>
       _loadLyrics(_currentSong);
     }
 
-    if ((provider.currentPosition - _lastPosition).inMilliseconds.abs() > 700) {
+    if ((provider.currentPosition - _lastPosition).inMilliseconds.abs() > 500) {
       _lastPosition = provider.currentPosition;
       _updateCurrentLine(provider.currentPosition);
     }

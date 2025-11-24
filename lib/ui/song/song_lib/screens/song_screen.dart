@@ -132,7 +132,7 @@ class _SongScreenState extends State<SongScreen> {
                       automaticallyImplyLeading: false,
                       backgroundColor: Colors.transparent,
                       leading: IconButton(
-                        onPressed: () => context.goNamed('home'),
+                        onPressed: () => context.pop(),
                         icon: Icon(
                           Icons.keyboard_arrow_down,
                           color: theme.whiteColor,

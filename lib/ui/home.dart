@@ -25,7 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<void> _fetchSongsFuture;
   late Future<void> _fetchSingersFuture;
   late Future<void> _fetchAlbumsFuture;
-  late User? _currentUser;
 
   @override
   void initState() {
@@ -39,8 +38,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _fetchSongsFuture = context.read<SongsManager>().fetchSongs();
       _fetchSingersFuture = context.read<SingersManager>().fetchSingers();
       _fetchAlbumsFuture = context.read<AlbumsManager>().fetchAlbums();
-      _currentUser = context.read<AuthManager>().user;
-      context.read<PlaylistsManager>().fetchPlaylists(_currentUser!.id);
+
+      context.read<PlaylistsManager>().fetchPlaylists(
+        context.read<AuthManager>().user!.id,
+      );
     } catch (e) {
       print('Error fetching data');
     }
@@ -48,9 +49,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = context.watch<AuthManager>().user;
+
     return Scaffold(
-      appBar: CustomAppBar(title: 'Groovy', currentUser: _currentUser),
-      drawer: AppDrawer(currentUser: _currentUser),
+      appBar: CustomAppBar(title: 'Groovy', currentUser: currentUser),
+      drawer: AppDrawer(currentUser: currentUser),
       body: FutureBuilder(
         future: _fetchSongsFuture,
         builder: (ctx, snapshot) {

@@ -197,23 +197,28 @@ class _EditAlbumScreenState extends State<EditAlbumScreen> {
         const Text("Chọn bài hát trong album"),
         Wrap(
           spacing: 8,
-          children: _ownerSongs.map((song) {
-            final isSelected = _editedAlbum.songIds.contains(song.id);
+          children: _ownerSongs
+              .toSet() // loại bỏ trùng lặp
+              .map((song) {
+                final isSelected = _editedAlbum.songIds.contains(song.id);
 
-            return FilterChip(
-              label: Text(song.songName),
-              selected: isSelected,
-              onSelected: (selected) {
-                setState(() {
-                  if (selected) {
-                    _editedAlbum.songIds.add(song.id!);
-                  } else {
-                    _editedAlbum.songIds.remove(song.id!);
-                  }
-                });
-              },
-            );
-          }).toList(),
+                return FilterChip(
+                  label: Text(song.songName),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        if (!_editedAlbum.songIds.contains(song.id)) {
+                          _editedAlbum.songIds.add(song.id!);
+                        }
+                      } else {
+                        _editedAlbum.songIds.remove(song.id!);
+                      }
+                    });
+                  },
+                );
+              })
+              .toList(),
         ),
       ],
     );

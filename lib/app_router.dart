@@ -131,21 +131,52 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/song/:id',
           name: 'song',
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final extraSong = state.extra as Song?;
             final id = state.pathParameters['id'];
             final songsManager = context.read<SongsManager>();
             final song =
                 extraSong ?? (id != null ? songsManager.findById(id) : null);
 
-            if (song == null) {
-              return const Scaffold(
-                body: Center(child: Text('Không tìm thấy bài hát')),
-              );
-            }
-            return SongScreen(song: song);
+            final child = song == null
+                ? const Scaffold(
+                    body: Center(child: Text('Không tìm thấy bài hát')),
+                  )
+                : SongScreen(song: song);
+
+            return CustomTransitionPage(
+              child: child,
+              transitionDuration: const Duration(milliseconds: 1200),
+              reverseTransitionDuration: const Duration(milliseconds: 1200),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    final slideIn =
+                        Tween<Offset>(
+                          begin: const Offset(0, 1),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                            reverseCurve: Curves.easeInCubic,
+                          ),
+                        );
+
+                    final fade = CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOut,
+                      reverseCurve: Curves.easeIn,
+                    );
+
+                    return SlideTransition(
+                      position: slideIn,
+                      child: FadeTransition(opacity: fade, child: child),
+                    );
+                  },
+            );
           },
         ),
+
         GoRoute(
           path: '/my-songs',
           name: 'my_songs',
