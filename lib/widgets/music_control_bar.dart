@@ -414,16 +414,16 @@ class _ControlButtons extends StatelessWidget {
         song,
       );
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? "Đã thêm bài hát vào playlist."
-                : "Bài hát đã có trong playlist.",
-          ),
-          backgroundColor: success ? Colors.green : Colors.redAccent,
-        ),
-      );
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(
+      //     content: Text(
+      //       success
+      //           ? "Đã thêm bài hát vào playlist."
+      //           : "Bài hát đã có trong playlist.",
+      //     ),
+      //     backgroundColor: success ? Colors.green : Colors.redAccent,
+      //   ),
+      // );
     }
   }
 }

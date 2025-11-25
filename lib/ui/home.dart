@@ -186,7 +186,7 @@ class SongListBody extends StatelessWidget {
                 title: song.songName,
                 onPressed: () {
                   musicProvider.playSong(song);
-                  context.goNamed(
+                  context.pushNamed(
                     'song',
                     pathParameters: {'id': song.id.toString()},
                   );
